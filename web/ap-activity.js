@@ -29,6 +29,7 @@
     #ap-check-progress p{margin:4px 0 0;font-size:14px}
     #ap-task-list li{--item-color:#a7ccff}
     #ap-task-list li[data-complete=true]{--item-color:#9ee6b2}
+    #ap-task-list li[data-complete=true] progress{accent-color:#9ee6b2}
     #ap-task-list p{margin:8px 0}#ap-task-list progress{display:block;width:100%;height:14px;accent-color:#9dc8ff;margin:10px 0}
     #ap-task-list .ap-task-status{font-weight:700;color:var(--item-color)}
     #ap-task-list .ap-task-targets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -130,6 +131,7 @@
     }
     panel.querySelector('#ap-tasks-view').hidden = filter !== 'tasks';
     panel.querySelector('#ap-log-view').hidden = filter === 'tasks';
+    panel.querySelector('#ap-check-progress').hidden = filter === 'tasks';
     panel.querySelector('#ap-activity-title').textContent = filter === 'tasks' ? 'Level Tasks' : 'AP Activity';
     if (filter === 'tasks') {renderTasks();return;}
     const all = [...rows.values()].sort((a, b) => b.time - a.time || b.key.localeCompare(a.key));
