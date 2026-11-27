@@ -19,6 +19,16 @@ class BumpStikClient extends Client
 		_password = password;
 		activity = new APActivity(this);
 		onRoomInfo.add(onRoomInfoH, -100);
+		// hxArchipelago 0.9.0 inverts its missing-package check, and its
+		// RoomInfo-time request is rejected until SLOT_CONNECTED anyway.
+		// Request names once authenticated, including the other players' games.
+		onSlotConnected.add(_ -> {
+			var games:Array<String> = [this.game];
+			for (slot in _slotInfo)
+				if (slot.game != null && !games.contains(slot.game))
+					games.push(slot.game);
+			GetDataPackage(games);
+		});
 		//onSlotConnected.add(onSlotConnectedH);
 	}
 
