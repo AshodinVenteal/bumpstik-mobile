@@ -15,6 +15,36 @@ class APActivity
 	private var pendingLocations:Map<Int, Bool> = [];
 	private var submittedLocations:Map<Int, Bool> = [];
 	private var hasSnapshot = false;
+	private var taskState:Dynamic = null;
+
+	public function updateTasks(level:Int, tasks:Array<APTaskV2>)
+	{
+		var rows:Array<Dynamic> = [];
+		for (task in tasks)
+		{
+			if (task.type == APTaskType.LevelHeader)
+				continue;
+			var label = switch (task.type) {
+				case Score: ["Score on one board", "Reach each score target on a single board. Your best result counts."];
+				case LevelScore: ["Score this level", "Earn points across all boards in this level."];
+				case TotalScore: ["Total score", "Earn points across all five levels."];
+				case Cleared: ["Bumpers cleared on one board", "Match and clear bumpers on a single board."];
+				case LevelCleared: ["Bumpers cleared this level", "Match and clear bumpers across all boards in this level."];
+				case TotalCleared: ["Total bumpers cleared", "Match and clear bumpers across all five levels."];
+				case Combo: ["Combo", "Clear at least the target number of bumpers in one match step."];
+				case Chain: ["Chain", "Trigger consecutive match steps during a single move."];
+				case Treasures: ["Treasure Bumpers", "Clear Treasure Bumpers. Your total carries across boards and levels."];
+				case Boosters: ["Bonus Boosters", "Clear Bonus Booster bumpers. Your total carries across boards and levels."];
+				case Hazards: ["Hazard Bumpers", "Clear Hazard Bumpers. Your total carries across boards and levels."];
+				case AllClear: ["All Clear", "Clear the board with at least the target number of colors in play."];
+				case LevelHeader: ["", ""];
+			};
+			rows.push({title: label[0], description: label[1], current: task.current, goal: task.curGoal,
+				goals: task.goals.copy(), completedGoals: task.goalIndex, complete: task.complete});
+		}
+		taskState = {level: level, won: level >= 6 || level == -1, rows: rows};
+		publish();
+	}
 
 	public function new(client:Client)
 	{
@@ -198,6 +228,7 @@ class APActivity
 			scope: '${client.seed}:${client.team}:${client.slotnr}',
 			slot: client.get_player_alias(client.slotnr),
 			visible: visible,
+			tasks: taskState,
 			progress: {known: hasSnapshot, connected: client.state == ap.Definitions.State.SLOT_CONNECTED,
 				total: total, confirmed: confirmed, submitted: submitted, remaining: total - confirmed - submitted,
 				pending: pending, unfinished: total - confirmed - submitted - pending},

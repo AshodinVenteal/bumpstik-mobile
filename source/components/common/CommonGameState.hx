@@ -102,7 +102,7 @@ abstract class CommonGameState extends FlxState
 		if (_hud.rightSide)
 			camHUD = new FlxCamera(Math.round(FlxG.width * .75), 0, Math.round(FlxG.width / 4), FlxG.height);
 		else
-			camHUD = new FlxCamera(0, Math.round(FlxG.height * .62), FlxG.width, Math.round(FlxG.height * .38));
+			camHUD = new FlxCamera(0, FlxG.height - CommonHUD.portraitHeight(), FlxG.width, CommonHUD.portraitHeight());
 
 		FlxG.cameras.add(camHUD, false);
 		_hud.cameras = [camHUD];

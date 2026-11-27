@@ -14,6 +14,9 @@ class APHUD extends ClassicHUD
 {
 	/** The task list display component. **/
 	private var _taskListbox:FlxUIList;
+	#if html5
+	private var _tasksButton:FlxButton;
+	#end
 
 	/** The list of tasks to clear. **/
 	private var _tasks:Array<FlxUIText> = [];
@@ -75,6 +78,15 @@ class APHUD extends ClassicHUD
 
 			for (i in [_taskListbox, _turnerButton, _skipButton])
 				add(i);
+			#if html5
+			_taskListbox.visible = false;
+			_taskListbox.active = false;
+			_tasksButton = new FlxButton(10, listy, "Level Tasks", () -> {
+				js.Browser.window.dispatchEvent(new js.html.CustomEvent("bumpstik-show-tasks"));
+			});
+			TouchButtons.resize(_tasksButton, Math.floor(width - 20), 52);
+			add(_tasksButton);
+			#end
 		}
 
 		turners = 0;
@@ -158,6 +170,9 @@ class APHUD extends ClassicHUD
 
 		if (!_connected.contains(id))
 			return;
+		#if html5
+		_tasksButton.text = level >= 1 && level <= 5 ? 'Level $level Tasks' : "Level Tasks";
+		#end
 
 		_taskListbox.clear();
 		for (task in _tasks)

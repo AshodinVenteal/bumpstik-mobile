@@ -27,6 +27,14 @@
     #ap-check-progress strong{font-size:28px;color:#edf3ff}
     #ap-check-progress progress{display:block;width:100%;height:14px;margin:10px 0;accent-color:#9dc8ff}
     #ap-check-progress p{margin:4px 0 0;font-size:14px}
+    #ap-task-list li{--item-color:#a7ccff}
+    #ap-task-list li[data-complete=true]{--item-color:#9ee6b2}
+    #ap-task-list p{margin:8px 0}#ap-task-list progress{display:block;width:100%;height:14px;accent-color:#9dc8ff;margin:10px 0}
+    #ap-task-list .ap-task-status{font-weight:700;color:var(--item-color)}
+    #ap-task-list .ap-task-targets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    #ap-task-list .ap-task-targets span{padding:6px 10px;border:1px solid #71829f;border-radius:6px;background:#142038}
+    #ap-task-list .ap-task-targets [data-complete=true]{border-color:#9ee6b2;color:#9ee6b2}
+    #ap-task-list .ap-task-targets [aria-current=step]{border-color:#c2ddff;color:#c2ddff;font-weight:700}
     #ap-activity-panel :focus-visible,#ap-activity-button:focus-visible{outline:3px solid #ffd37a;outline-offset:3px}
   `;
   document.head.append(style);
@@ -46,27 +54,33 @@
     <div id="ap-check-progress" role="status" aria-live="polite"><strong id="ap-checks-remaining">—</strong> checks left
       <progress id="ap-checks-bar" aria-label="Checks sent or confirmed by AP" max="1" value="0"></progress>
       <p id="ap-checks-detail">Waiting for room check totals.</p></div>
-    <nav role="tablist" aria-label="Activity filter"><button role="tab" data-filter="all" aria-selected="true">All</button><button role="tab" data-filter="sent" aria-selected="false">Sent</button><button role="tab" data-filter="received" aria-selected="false">Received</button></nav>
+    <nav role="tablist" aria-label="Game information"><button role="tab" data-filter="tasks" aria-selected="false">Level Tasks</button><button role="tab" data-filter="all" aria-selected="true">All</button><button role="tab" data-filter="sent" aria-selected="false">Sent</button><button role="tab" data-filter="received" aria-selected="false">Received</button></nav>
+    <div id="ap-tasks-view" hidden><h2 id="ap-tasks-heading">Level Tasks</h2><p id="ap-tasks-summary" role="status" aria-live="polite"></p><p id="ap-tasks-help"></p><ol id="ap-task-list"></ol></div>
+    <div id="ap-log-view">
     <div class="ap-legend" aria-label="Item classifications"><span class="ap-classification" data-classification="progression">● Progression</span><span class="ap-classification" data-classification="useful">● Useful</span><span class="ap-classification" data-classification="trap">● Trap</span><span class="ap-classification" data-classification="filler">● Filler</span></div>
     <p id="ap-activity-summary" role="status" aria-live="polite"></p>
     <ol id="ap-activity-list"></ol>
     <p id="ap-activity-empty">No activity yet.</p>
-    <p><small>Saved in this browser for this room and slot (up to 1,000 entries). Times show when this browser first observed each entry. Sent history is restored from AP’s completed checks; received history is replayed by AP. Submitted checks are listed separately from confirmed item sends.</small></p></section>`;
+    <p><small>Saved in this browser for this room and slot (up to 1,000 entries). Times show when this browser first observed each entry. Sent history is restored from AP’s completed checks; received history is replayed by AP. Submitted checks are listed separately from confirmed item sends.</small></p></div></section>`;
   document.body.append(launch, panel);
   // Prevent touches in the log from reaching OpenFL's window input handlers.
   for (const type of ['mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'touchmove', 'pointerdown', 'pointerup'])
     panel.addEventListener(type, event => event.stopPropagation());
-  let scope = '', rows = new Map(), filter = 'all';
-  const list = panel.querySelector('ol');
+  let scope = '', rows = new Map(), filter = 'all', taskState = null;
+  const list = panel.querySelector('#ap-activity-list');
   const tabs = [...panel.querySelectorAll('[role=tab]')];
   function close() {panel.hidden = true; launch.focus();}
   launch.addEventListener('click', event => {event.stopPropagation();panel.hidden = false;render();panel.querySelector('#ap-activity-close').focus();});
+  window.addEventListener('bumpstik-show-tasks', () => {
+    if (launch.hidden) return;
+    filter = 'tasks';panel.hidden = false;panel.scrollTop = 0;render();panel.querySelector('#ap-activity-close').focus();
+  });
   panel.querySelector('#ap-activity-close').addEventListener('click', close);
   panel.addEventListener('keydown', event => {
     event.stopPropagation();
     if (event.key === 'Escape') {event.preventDefault();close();}
     if (event.key === 'Tab') {
-      const focusable = [...panel.querySelectorAll('button')];
+      const focusable = [...panel.querySelectorAll('button')].filter(button => button.tabIndex >= 0);
       if (event.shiftKey && document.activeElement === focusable[0]) {event.preventDefault();focusable.at(-1).focus();}
       else if (!event.shiftKey && document.activeElement === focusable.at(-1)) {event.preventDefault();focusable[0].focus();}
     }
@@ -77,15 +91,47 @@
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       event.preventDefault();
       const index = tabs.indexOf(tab);
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : (index + (event.key === 'ArrowRight' ? 1 : 2)) % 3;
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
       filter = tabs[next].dataset.filter;render();tabs[next].focus();
     });
+  }
+  function renderTasks() {
+    const target = panel.querySelector('#ap-task-list');
+    target.replaceChildren();
+    const tasks = taskState?.rows || [];
+    const won = taskState?.won === true;
+    panel.querySelector('#ap-tasks-heading').textContent = won ? 'All five levels complete!' : taskState ? `Level ${taskState.level} Tasks` : 'Level Tasks';
+    const completed = tasks.filter(task => task.complete).length;
+    const left = tasks.reduce((sum,task) => sum + Math.max(0, task.goals.length-task.completedGoals),0);
+    panel.querySelector('#ap-tasks-summary').textContent = !taskState ? 'Waiting for the current level…' : won ? 'You have completed your Archipelago goal.' : `${completed} / ${tasks.length} tasks complete · ${left} targets left`;
+    panel.querySelector('#ap-tasks-help').textContent = !taskState || won ? '' : completed === tasks.length ? 'All tasks complete! The game advances after the level-clear animation.' : `Complete every target below to ${taskState.level < 5 ? 'reach Level '+(taskState.level+1) : 'finish the game'}. The game advances automatically. Task Advances from the game controls can complete one target on a selected task.`;
+    for (const task of tasks) {
+      const li = document.createElement('li');li.dataset.complete = String(task.complete);
+      const title = document.createElement('strong');title.textContent = task.title;
+      const description = document.createElement('p');description.textContent = task.description;
+      const status = document.createElement('p');status.className = 'ap-task-status';
+      status.textContent = task.complete ? 'Complete ✓' : `${task.current.toLocaleString()} / ${task.goal.toLocaleString()} · Target ${task.completedGoals+1} of ${task.goals.length}`;
+      const bar = document.createElement('progress');bar.max = Math.max(1,task.goal);bar.value = task.complete ? bar.max : Math.max(0,Math.min(task.current,task.goal));bar.setAttribute('aria-label',task.title+' current target');
+      const stages = document.createElement('div');stages.className = 'ap-task-targets';stages.setAttribute('role','list');stages.setAttribute('aria-label','All target stages');
+      task.goals.forEach((goal,index) => {
+        const stage = document.createElement('span');stage.setAttribute('role','listitem');stage.dataset.complete = String(index < task.completedGoals);
+        const next = !task.complete && index === task.completedGoals;
+        if (next) stage.setAttribute('aria-current','step');
+        stage.textContent = `${index < task.completedGoals ? '✓ ' : next ? 'Next: ' : ''}${goal.toLocaleString()}`;
+        stages.append(stage);
+      });
+      li.append(title,description,status,bar,stages);target.append(li);
+    }
   }
   function render() {
     for (const tab of tabs) {
       tab.setAttribute('aria-selected', String(tab.dataset.filter === filter));
       tab.tabIndex = tab.dataset.filter === filter ? 0 : -1;
     }
+    panel.querySelector('#ap-tasks-view').hidden = filter !== 'tasks';
+    panel.querySelector('#ap-log-view').hidden = filter === 'tasks';
+    panel.querySelector('#ap-activity-title').textContent = filter === 'tasks' ? 'Level Tasks' : 'AP Activity';
+    if (filter === 'tasks') {renderTasks();return;}
     const all = [...rows.values()].sort((a, b) => b.time - a.time || b.key.localeCompare(a.key));
     const shown = all.filter(row => filter === 'all' || (filter === 'sent' ? row.kind === 'sent' || row.kind === 'check' : row.kind === 'received'));
     panel.querySelector('#ap-activity-summary').textContent = `${all.filter(r => r.kind === 'sent').length} items sent · ${all.filter(r => r.kind === 'received').length} received · ${all.filter(r => r.kind === 'check').length} checks logged`;
@@ -112,6 +158,7 @@
   }
   window.addEventListener('bumpstik-ap-activity', event => {
     const data = event.detail;
+    taskState = data.tasks || null;
     const progress = data.progress;
     const known = progress?.known === true;
     const badge = known ? `${progress.remaining} checks left` : 'Waiting for AP…';

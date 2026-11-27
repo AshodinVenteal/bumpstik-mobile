@@ -47,6 +47,10 @@ abstract class CommonHUD extends FlxSpriteGroup
 
 	// !------------------------- INSTANTIATION
 
+	/** Reserve room for touch controls on short portrait screens. */
+	public static function portraitHeight():Int
+		return Math.round(Math.min(FlxG.height * .55, Math.max(300, FlxG.height * .38)));
+
 	public function new()
 	{
 		super(0, 0);
@@ -70,7 +74,7 @@ abstract class CommonHUD extends FlxSpriteGroup
 		}
 		else
 		{
-			add(new FlxSprite().makeGraphic(FlxG.width, Math.round(FlxG.height * .38), FlxColor.fromRGBFloat(.1, .1, .8, .5)));
+			add(new FlxSprite().makeGraphic(FlxG.width, portraitHeight(), FlxColor.fromRGBFloat(.1, .1, .8, .5)));
 			_scoreCounter = new HUDCounter(10, 10, _t("base/score"));
 			add(_scoreCounter);
 			_blockCounter = new HUDCounter(FlxG.width / 2, 10, _t("base/block"));

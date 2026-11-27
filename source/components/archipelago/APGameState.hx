@@ -533,7 +533,17 @@ class APGameState extends ClassicGameState
 		_pAP.onLevelChanged.dispatch(_pAP.id, _pAP.level, _pAP.tasks);
 		_hudAP.turners = _pAP.turner;
 		_hudAP.taskSkip = _pAP.taskSkip;
+		refreshTaskList();
 	}
+
+	function refreshTaskList()
+		cast(_ap, BumpStikClient).activity.updateTasks(_pAP.level, _pAP.tasks);
+
+	function onTaskListLevel(id:String, level:Int, tasks:Array<APTaskV2>)
+		refreshTaskList();
+
+	function onTaskListProgress(id:String, index:Int, task:APTaskV2)
+		refreshTaskList();
 
 	/**
 		Connects this game state to a player state's events.
@@ -545,6 +555,8 @@ class APGameState extends ClassicGameState
 		super.attachPlayer(player);
 		_pAP.onTaskCleared.add(onTaskCleared);
 		_pAP.onBroadcast.add(onBroadcast);
+		_pAP.onLevelChanged.add(onTaskListLevel);
+		_pAP.onTaskUpdated.add(onTaskListProgress);
 	}
 
 	/** Disconnects this game state from the HUD's events. **/
@@ -565,6 +577,8 @@ class APGameState extends ClassicGameState
 		super.detachPlayer(player);
 		_pAP.onTaskCleared.remove(onTaskCleared);
 		_pAP.onBroadcast.remove(onBroadcast);
+		_pAP.onLevelChanged.remove(onTaskListLevel);
+		_pAP.onTaskUpdated.remove(onTaskListProgress);
 	}
 
 	override function update(elapsed:Float)
