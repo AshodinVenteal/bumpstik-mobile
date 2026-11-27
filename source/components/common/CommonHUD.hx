@@ -70,8 +70,11 @@ abstract class CommonHUD extends FlxSpriteGroup
 		}
 		else
 		{
-			// TODO: vertical HUD
-			// super(0, FlxG.height * .8);
+			add(new FlxSprite().makeGraphic(FlxG.width, Math.round(FlxG.height * .38), FlxColor.fromRGBFloat(.1, .1, .8, .5)));
+			_scoreCounter = new HUDCounter(10, 10, _t("base/score"));
+			add(_scoreCounter);
+			_blockCounter = new HUDCounter(FlxG.width / 2, 10, _t("base/block"));
+			add(_blockCounter);
 		}
 	}
 

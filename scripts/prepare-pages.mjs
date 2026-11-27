@@ -5,18 +5,16 @@ const outputDirectory = resolve(process.argv[2] ?? "export/html5/bin");
 const indexPath = resolve(outputDirectory, "index.html");
 let html = await readFile(indexPath, "utf8");
 
-const viewport = '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">';
+const viewport = '<meta id="viewport" name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">';
 const styles = `<style id="bumpstik-mobile-shell">
   html, body { background: #000; height: 100%; margin: 0; overflow: hidden; width: 100%; }
   body { height: 100svh; width: 100vw; }
   canvas {
     display: block;
-    height: 100svh !important;
     touch-action: none;
     user-select: none;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
-    width: 100vw !important;
   }
 </style>`;
 
@@ -27,4 +25,8 @@ else
 if (!html.includes('id="bumpstik-mobile-shell"'))
   html = html.replace(/<\/head>/i, `  ${styles}\n</head>`);
 
+// Use the actual viewport as the initial stage size. CSS stretching a 720x480
+// stage leaves the game coordinates and touch coordinates out of agreement.
+html = html.replace(/lime\.embed\s*\("BumpStikAP", "openfl-content", 720, 480,/, 'lime.embed ("BumpStikAP", "openfl-content", window.innerWidth, window.innerHeight,');
+html = html.replace(/if \(typeof window\.devicePixelRatio[\s\S]*?meta\.setAttribute[\s\S]*?\n\s*\}/, '');
 await writeFile(indexPath, html);

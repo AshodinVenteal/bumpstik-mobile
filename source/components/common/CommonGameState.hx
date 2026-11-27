@@ -102,7 +102,7 @@ abstract class CommonGameState extends FlxState
 		if (_hud.rightSide)
 			camHUD = new FlxCamera(Math.round(FlxG.width * .75), 0, Math.round(FlxG.width / 4), FlxG.height);
 		else
-			camHUD = new FlxCamera(0, Math.round(FlxG.height * .8), FlxG.width, Math.round(FlxG.height / 5));
+			camHUD = new FlxCamera(0, Math.round(FlxG.height * .62), FlxG.width, Math.round(FlxG.height * .38));
 
 		FlxG.cameras.add(camHUD, false);
 		_hud.cameras = [camHUD];
@@ -232,7 +232,7 @@ abstract class CommonGameState extends FlxState
 			else
 			{
 				camMain.zoom = Math.min(FlxG.width / _p.board.tWidth, (FlxG.height - camHUD.height) / _p.board.tHeight) * (14 / 15);
-				camMain.focusOn(_p.board.center.add(camHUD.width / 2 / FlxG.camera.zoom, 0));
+				camMain.focusOn(_p.board.center.add(0, camHUD.height / 2 / camMain.zoom));
 			}
 		}
 	}

@@ -22,7 +22,7 @@ class ClassicHUD extends CommonHUD
 	{
 		super();
 
-		if (rightSide)
+		// Both portrait and landscape need their utility controls.
 		{
 			_pcButton = new FlxButton(5, 5, _t("game/classic/paint/count", ["_" => 0]), onPaintCanClick.dispatch);
 			_pcButton.allowSwiping = false;
