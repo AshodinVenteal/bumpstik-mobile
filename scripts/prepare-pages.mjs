@@ -1,5 +1,6 @@
 import { copyFile, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { createHash } from "node:crypto";
 
 const outputDirectory = resolve(process.argv[2] ?? "export/html5/bin");
 const indexPath = resolve(outputDirectory, "index.html");
@@ -29,5 +30,8 @@ if (!html.includes('id="bumpstik-mobile-shell"'))
 // stage leaves the game coordinates and touch coordinates out of agreement.
 html = html.replace(/lime\.embed\s*\("BumpStikAP", "openfl-content", 720, 480,/, 'lime.embed ("BumpStikAP", "openfl-content", window.innerWidth, window.innerHeight,');
 html = html.replace(/if \(typeof window\.devicePixelRatio[\s\S]*?meta\.setAttribute[\s\S]*?\n\s*\}/, '');
+// A new HTML page must not reuse an older cached game bundle.
+const bundleHash = createHash("sha256").update(await readFile(resolve(outputDirectory, "BumpStikAP.js"))).digest("hex").slice(0, 12);
+html = html.replace(/src="\.\/BumpStikAP\.js(?:\?[^"]*)?"/, `src="./BumpStikAP.js?v=${bundleHash}"`);
 await writeFile(indexPath, html);
 await copyFile(new URL("../web/connection-check.html", import.meta.url), resolve(outputDirectory, "connection-check.html"));

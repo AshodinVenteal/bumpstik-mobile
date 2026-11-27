@@ -16,7 +16,8 @@ class APConnectingSubState extends FlxSubState
 	private var _items:Array<NetworkItem> = [];
 
 	public var result(default, null):Null<String> = null;
-	private var _elapsed:Float = 0;
+	private var _startedAt:Float;
+	private var _connectingText:FlxText;
 	public var phase(default, null):String = "Opening secure socket";
 	public var slotData(default, null):Dynamic = null;
 	public var items(get, null):Array<NetworkItem>;
@@ -25,6 +26,7 @@ class APConnectingSubState extends FlxSubState
 	{
 		super(FlxColor.fromRGBFloat(0, 0, 0, .5));
 		_ap = ap;
+		_startedAt = haxe.Timer.stamp();
 	}
 
 	private function get_items()
@@ -34,7 +36,9 @@ class APConnectingSubState extends FlxSubState
 	{
 		var t = BumpStikGame.g().i18n.tr;
 
-		var connectingText = new FlxText(0, 0, 0, t("menu/ap/connecting"), 20);
+		var connectingText = new FlxText(0, 0, Math.min(320, flixel.FlxG.width - 48), t("menu/ap/connecting") + "\nOpening secure socket\n15s remaining", 16);
+		connectingText.alignment = CENTER;
+		_connectingText = connectingText;
 		connectingText.color = FlxColor.WHITE;
 
 		var cancelButton = new FlxButton(0, 0, t("base/dlg/cancel"), () ->
@@ -127,8 +131,9 @@ class APConnectingSubState extends FlxSubState
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
-		_elapsed += elapsed;
-		if (result == null && _elapsed >= 15)
+		var remaining = Math.max(0, Math.ceil(15 - (haxe.Timer.stamp() - _startedAt)));
+		_connectingText.text = 'Connecting...\n$phase\n${remaining}s remaining';
+		if (result == null && remaining == 0)
 			result = "Timeout";
 		if (result != null)
 		{

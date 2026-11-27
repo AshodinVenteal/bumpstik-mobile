@@ -10,18 +10,28 @@ button{margin-top:24px;background:#c3d6ff;color:#142039;font-weight:bold}button:
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1f2937;padding:16px}a{color:#b3d3ff}
 </style>
 <h1>Connection check</h1>
+<p>Check version 2 · <span id="script-status">JavaScript has not started.</span></p>
 <p>Test this device’s secure connection to your AP room. This reads room information only; it does not log into a player slot.</p>
 <form id="check">
 <label for="host">Host</label><input id="host" value="archipelago.gg" autocapitalize="none" spellcheck="false" required>
 <label for="port">Port</label><input id="port" value="56221" inputmode="numeric" pattern="[0-9]+" required>
 <button id="test">Test connection</button>
+<button type="button" id="cancel" hidden>Cancel test</button>
 </form>
+<p id="progress" role="status"></p>
 <pre id="result" role="status" aria-live="polite">Ready.</pre>
 <p><a href="./?update=socket-diagnostics">Return to game</a></p>
 <script>
 const form = document.querySelector('#check');
 const output = document.querySelector('#result');
 const button = document.querySelector('#test');
+const cancel = document.querySelector('#cancel');
+const progress = document.querySelector('#progress');
+document.querySelector('#script-status').textContent = 'Ready to test.';
+window.addEventListener('error', event => {
+  output.textContent += '\nPage error: ' + event.message;
+  button.disabled = false;
+});
 form.addEventListener('submit', event => {
   event.preventDefault();
   output.textContent = '';
@@ -32,18 +42,31 @@ form.addEventListener('submit', event => {
   const url = `wss://${host}:${port}`;
   log('Connecting to ' + url);
   button.disabled = true;
-  let socket, timer, done = false, opened = false;
+  let socket, timer, ticker, done = false, opened = false;
+  const deadline = Date.now() + 15000;
+  cancel.hidden = false;
   function finish(message) {
     if (done) return;
     done = true;
     clearTimeout(timer);
+    clearInterval(ticker);
+    cancel.hidden = true;
+    progress.textContent = 'Test finished.';
     log(message);
     button.disabled = false;
-    if (socket) socket.close();
+    if (socket) {try {socket.close();} catch {}}
   }
+  cancel.onclick = () => finish('Test canceled. You can try again.');
+  function tick() {
+    const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    progress.textContent = `${remaining}s remaining — keep this page open.`;
+    if (!remaining) finish('Timed out after 15 seconds. Try the same test on Wi-Fi and mobile data to compare.');
+  }
+  timer = setTimeout(tick, 15000);
+  ticker = setInterval(tick, 500);
+  tick();
   try {
     socket = new WebSocket(url);
-    timer = setTimeout(() => finish('Timed out after 15 seconds. Try the same test on Wi-Fi and mobile data to compare.'), 15000);
     socket.onopen = () => {opened = true;log('Secure WebSocket opened. Waiting for room information…');};
     socket.onmessage = event => {
       try {
