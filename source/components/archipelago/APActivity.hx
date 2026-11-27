@@ -117,6 +117,9 @@ class APActivity
 		{
 			var text:String;
 			var detail:String;
+			var flags:Int = entry.kind == "check" ? 0 : entry.item.flags;
+			var classification = entry.kind == "check" ? "check" :
+				(flags & 1) != 0 ? "progression" : (flags & 2) != 0 ? "useful" : (flags & 4) != 0 ? "trap" : "filler";
 			if (entry.kind == "check")
 			{
 				text = locationName(entry.location, client.game);
@@ -130,7 +133,7 @@ class APActivity
 				detail = (incoming ? 'From ${client.get_player_alias(item.player)}' : 'To ${client.get_player_alias(entry.recipient)}')
 					+ ' · ${locationName(item.location, client.get_player_game(item.player))}';
 			}
-			rows.push({key: entry.key, kind: entry.kind, time: entry.time, text: text, detail: detail});
+			rows.push({key: entry.key, kind: entry.kind, time: entry.time, text: text, detail: detail, flags: flags, classification: classification});
 		}
 		js.Browser.window.dispatchEvent(new js.html.CustomEvent("bumpstik-ap-activity", {detail: {
 			scope: '${client.seed}:${client.team}:${client.slotnr}',

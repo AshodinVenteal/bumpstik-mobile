@@ -11,6 +11,15 @@
     #ap-activity-panel section{max-width:900px;margin:auto}#ap-activity-panel ol{list-style:none;padding:0}
     #ap-activity-panel li{background:#1c2940;border:1px solid #354662;border-radius:8px;margin:12px 0;padding:14px;overflow-wrap:anywhere}
     #ap-activity-panel li strong{display:block;font-size:18px;margin:5px 0}#ap-activity-panel small{color:#b6c7e2}
+    #ap-activity-panel [data-classification=progression]{--item-color:#d6a3ff}
+    #ap-activity-panel [data-classification=useful]{--item-color:#76d6ff}
+    #ap-activity-panel [data-classification=trap]{--item-color:#ff9aa9}
+    #ap-activity-panel [data-classification=filler]{--item-color:#c4cbd8}
+    #ap-activity-panel [data-classification=check],#ap-activity-panel [data-classification=unknown]{--item-color:#b6c7e2}
+    #ap-activity-panel li{border-left:5px solid var(--item-color)}
+    #ap-activity-panel li strong,#ap-activity-panel .ap-classification{color:var(--item-color)}
+    #ap-activity-panel .ap-classification{display:inline-block;font-size:13px;font-weight:700;margin-right:12px}
+    #ap-activity-panel .ap-legend{display:flex;gap:8px 16px;flex-wrap:wrap;margin:16px 0}
     #ap-activity-panel .ap-kind{font-size:13px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:#a8d6ff}
     #ap-activity-panel p{color:#c5d0e3}#ap-activity-panel time{float:right;font-size:13px;color:#b6c7e2}
     #ap-activity-panel :focus-visible,#ap-activity-button:focus-visible{outline:3px solid #ffd37a;outline-offset:3px}
@@ -30,6 +39,7 @@
   panel.innerHTML = `<section><header><h1 id="ap-activity-title">AP Activity</h1><button type="button" id="ap-activity-close">Back to game</button></header>
     <p id="ap-activity-slot"></p>
     <nav role="tablist" aria-label="Activity filter"><button role="tab" data-filter="all" aria-selected="true">All</button><button role="tab" data-filter="sent" aria-selected="false">Sent</button><button role="tab" data-filter="received" aria-selected="false">Received</button></nav>
+    <div class="ap-legend" aria-label="Item classifications"><span class="ap-classification" data-classification="progression">● Progression</span><span class="ap-classification" data-classification="useful">● Useful</span><span class="ap-classification" data-classification="trap">● Trap</span><span class="ap-classification" data-classification="filler">● Filler</span></div>
     <p id="ap-activity-summary" role="status" aria-live="polite"></p>
     <ol id="ap-activity-list"></ol>
     <p id="ap-activity-empty">No activity yet.</p>
@@ -74,13 +84,19 @@
     const fragment = document.createDocumentFragment();
     for (const row of shown) {
       const li = document.createElement('li');
+      const category = ['progression','useful','trap','filler','check'].includes(row.classification) ? row.classification : 'unknown';
+      li.dataset.classification = category;
       const kind = document.createElement('span');kind.className = 'ap-kind';
       kind.textContent = row.kind === 'check' ? 'Check' : row.kind === 'sent' ? 'Sent item' : 'Received item';
       const time = document.createElement('time');
       const date = new Date(row.time);time.dateTime = date.toISOString();time.textContent = date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});time.title = date.toLocaleString();
       const title = document.createElement('strong');title.textContent = row.text;
       const detail = document.createElement('small');detail.textContent = row.detail;
-      li.append(kind, time, title, detail);fragment.append(li);
+      const classification = document.createElement('span');classification.className = 'ap-classification';
+      classification.textContent = category === 'unknown' ? 'Classification pending' : category[0].toUpperCase() + category.slice(1);
+      li.append(kind, time, title);
+      if (row.kind !== 'check') li.append(classification);
+      li.append(detail);fragment.append(li);
     }
     list.replaceChildren(fragment);
     panel.querySelector('#ap-activity-empty').hidden = shown.length !== 0;
