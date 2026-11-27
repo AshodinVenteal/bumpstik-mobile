@@ -44,6 +44,13 @@ class APHUD extends ClassicHUD
 
 		// Both portrait and landscape need tasks and utility controls.
 		{
+			#if html5
+			if (rightSide)
+			{
+				_scoreCounter.y += 24;
+				_blockCounter.y += 24;
+			}
+			#end
 			var more = "+<X>";
 			var listy = _blockCounter.y + _blockCounter.height;
 

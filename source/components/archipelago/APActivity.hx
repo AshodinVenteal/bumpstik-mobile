@@ -1,0 +1,113 @@
+package components.archipelago;
+
+import ap.Client;
+import ap.PacketTypes.NetworkItem;
+
+/** Read-only activity model. It never sends packets or advances checks. **/
+class APActivity
+{
+	private var client:Client;
+	private var entries:Map<String, Dynamic> = [];
+	private var visible = false;
+
+	public function new(client:Client)
+	{
+		this.client = client;
+		client.onItemsReceived.add(received);
+		client.onLocationChecked.add(checked);
+		client.onDataPackageChanged.add(_ -> publish());
+		client.onSlotConnected.add(_ -> publish());
+	}
+
+	public function show(value:Bool)
+	{
+		visible = value;
+		publish();
+	}
+
+	function received(items:Array<NetworkItem>)
+	{
+		for (item in items)
+		{
+			var key = 'received:${item.index}';
+			if (!entries.exists(key))
+				entries[key] = {key: key, kind: "received", time: Date.now().getTime(), item: item};
+		}
+		publish();
+	}
+
+	public function sent(item:NetworkItem, recipient:Int)
+	{
+		if (item.player != client.slotnr)
+			return;
+		var key = 'sent:${item.location}:$recipient';
+		if (!entries.exists(key))
+			entries[key] = {key: key, kind: "sent", time: Date.now().getTime(), item: item, recipient: recipient};
+		publish();
+	}
+
+	public function check(location:Int, queued:Bool)
+	{
+		var key = 'check:$location';
+		if (!entries.exists(key))
+			entries[key] = {key: key, kind: "check", time: Date.now().getTime(), location: location, status: queued ? "Queued offline" : "Submitted to AP"};
+		else if (entries[key].status != "Confirmed by AP")
+			entries[key].status = queued ? "Queued offline" : "Submitted to AP";
+		publish();
+	}
+
+	function checked(locations:Array<Int>)
+	{
+		for (location in locations)
+		{
+			var key = 'check:$location';
+			if (entries.exists(key))
+				entries[key].status = "Confirmed by AP";
+		}
+		publish();
+	}
+
+	function itemName(id:Int, game:String):String
+	{
+		var name = client.get_item_name(id, game);
+		return name == "Unknown" ? 'Item #$id' : name;
+	}
+
+	function locationName(id:Int, game:String):String
+	{
+		var name = client.get_location_name(id, game);
+		return name == "Unknown" ? 'Location #$id' : name;
+	}
+
+	function publish()
+	{
+		#if html5
+		var rows:Array<Dynamic> = [];
+		for (entry in entries)
+		{
+			var text:String;
+			var detail:String;
+			if (entry.kind == "check")
+			{
+				text = locationName(entry.location, client.game);
+				detail = entry.status;
+			}
+			else
+			{
+				var item:NetworkItem = entry.item;
+				var incoming = entry.kind == "received";
+				text = itemName(item.item, incoming ? client.game : client.get_player_game(entry.recipient));
+				detail = (incoming ? 'From ${client.get_player_alias(item.player)}' : 'To ${client.get_player_alias(entry.recipient)}')
+					+ ' · ${locationName(item.location, client.get_player_game(item.player))}';
+			}
+			rows.push({key: entry.key, kind: entry.kind, time: entry.time, text: text, detail: detail});
+		}
+		js.Browser.window.dispatchEvent(new js.html.CustomEvent("bumpstik-ap-activity", {detail: {
+			scope: '${client.seed}:${client.team}:${client.slotnr}',
+			slot: client.get_player_alias(client.slotnr),
+			visible: visible,
+			rows: rows
+		}}));
+		#end
+	}
+}

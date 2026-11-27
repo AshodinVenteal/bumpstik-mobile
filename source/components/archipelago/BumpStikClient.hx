@@ -8,6 +8,7 @@ class BumpStikClient extends Client
 	public var _slotName:String;
 
 	public var _password:Null<String>;
+	public var activity(default, null):APActivity;
 
 	public var checkQueue(get, null):Array<OfflineQueueType> = [];
 
@@ -16,6 +17,7 @@ class BumpStikClient extends Client
 		super('BumpStik-${slotName}', game, uri);
 		_slotName = slotName;
 		_password = password;
+		activity = new APActivity(this);
 		onRoomInfo.add(onRoomInfoH, -100);
 		//onSlotConnected.add(onSlotConnectedH);
 	}
@@ -45,6 +47,25 @@ class BumpStikClient extends Client
 	}
 
 	#if html5
+	/** Observe ItemSend packets without mistaking a Hint for a delivery. */
+	override function onmessage(message:hx.ws.Types.MessageType)
+	{
+		super.onmessage(message);
+		if (activity == null)
+			return;
+		switch (message)
+		{
+			case StrMessage(content):
+				try {
+					var packets:Array<Dynamic> = haxe.Json.parse(content);
+					for (packet in packets)
+						if (packet.cmd == "PrintJSON" && packet.type == "ItemSend" && packet.item != null && packet.receiving != null)
+							activity.sent(packet.item, packet.receiving);
+				} catch (_:Dynamic) {} // Logging must never interrupt the protocol client.
+			default:
+		}
+	}
+
 	/** The upstream close handler toggles WS/WSS before a first connection.
 		HTTPS browsers cannot use its WS fallback. Keep retries on WSS. */
 	override function onclose()
@@ -56,6 +77,16 @@ class BumpStikClient extends Client
 			onSocketDisconnected.dispatch();
 	}
 	#end
+
+	public override function LocationChecks(locations:Array<Int>):Bool
+	{
+		var queued = state != ap.Definitions.State.SLOT_CONNECTED;
+		var accepted = super.LocationChecks(locations);
+		if (accepted && activity != null)
+			for (location in locations)
+				activity.check(location, queued);
+		return accepted;
+	}
 
 	// public override function LocationChecks(locations:Array<Int>):Bool
 	// {

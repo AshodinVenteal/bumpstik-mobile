@@ -33,5 +33,9 @@ html = html.replace(/if \(typeof window\.devicePixelRatio[\s\S]*?meta\.setAttrib
 // A new HTML page must not reuse an older cached game bundle.
 const bundleHash = createHash("sha256").update(await readFile(resolve(outputDirectory, "BumpStikAP.js"))).digest("hex").slice(0, 12);
 html = html.replace(/src="\.\/BumpStikAP\.js(?:\?[^"]*)?"/, `src="./BumpStikAP.js?v=${bundleHash}"`);
+const activityScript = await readFile(new URL("../web/ap-activity.js", import.meta.url));
+const activityHash = createHash("sha256").update(activityScript).digest("hex").slice(0, 12);
+html = html.replace('</body>', `<script src="./ap-activity.js?v=${activityHash}"></script>\n</body>`);
+await writeFile(resolve(outputDirectory, "ap-activity.js"), activityScript);
 await writeFile(indexPath, html);
 await copyFile(new URL("../web/connection-check.html", import.meta.url), resolve(outputDirectory, "connection-check.html"));

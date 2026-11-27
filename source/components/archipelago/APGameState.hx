@@ -112,10 +112,12 @@ class APGameState extends ClassicGameState
 
 		if (_items != null)
 			_pAP.onItemsReceived(_items);
+		cast(_ap, BumpStikClient).activity.show(true);
 	}
 
 	override function destroy()
 	{
+		cast(_ap, BumpStikClient).activity.show(false);
 		_ap.onSocketConnected.remove(onSocketConnect);
 		_ap.onSlotConnected.remove(onSlotConnect);
 		_ap.onSocketDisconnected.remove(onSocketDisconnect);

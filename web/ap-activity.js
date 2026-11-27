@@ -1,0 +1,112 @@
+(() => {
+  const style = document.createElement('style');
+  style.textContent = `
+    #ap-activity-button{position:fixed;top:max(4px,env(safe-area-inset-top));right:12px;z-index:20;min-height:48px;padding:10px 16px;border:2px solid #879abd;border-radius:8px;background:#d4e3ff;color:#13203b;font:700 16px system-ui;touch-action:manipulation}
+    #ap-activity-panel{position:fixed;inset:0;z-index:1000;background:#101827;color:#edf3ff;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;font:16px/1.45 system-ui;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));box-sizing:border-box}
+    #ap-activity-panel [hidden],#ap-activity-button[hidden],#ap-activity-panel[hidden]{display:none!important}
+    #ap-activity-panel header,#ap-activity-panel nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    #ap-activity-panel header{justify-content:space-between}#ap-activity-panel h1{font-size:24px;margin:0}
+    #ap-activity-panel button{font:inherit;min-height:48px;padding:10px 16px;border:1px solid #8092b2;border-radius:6px;background:#24334e;color:#edf3ff;touch-action:manipulation}
+    #ap-activity-panel button[aria-selected=true]{background:#d4e3ff;color:#13203b;font-weight:700}
+    #ap-activity-panel section{max-width:900px;margin:auto}#ap-activity-panel ol{list-style:none;padding:0}
+    #ap-activity-panel li{background:#1c2940;border:1px solid #354662;border-radius:8px;margin:12px 0;padding:14px;overflow-wrap:anywhere}
+    #ap-activity-panel li strong{display:block;font-size:18px;margin:5px 0}#ap-activity-panel small{color:#b6c7e2}
+    #ap-activity-panel .ap-kind{font-size:13px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:#a8d6ff}
+    #ap-activity-panel p{color:#c5d0e3}#ap-activity-panel time{float:right;font-size:13px;color:#b6c7e2}
+    #ap-activity-panel :focus-visible,#ap-activity-button:focus-visible{outline:3px solid #ffd37a;outline-offset:3px}
+  `;
+  document.head.append(style);
+  const launch = document.createElement('button');
+  launch.id = 'ap-activity-button';
+  launch.textContent = 'AP Activity';
+  launch.hidden = true;
+  launch.setAttribute('aria-haspopup', 'dialog');
+  const panel = document.createElement('div');
+  panel.id = 'ap-activity-panel';
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-modal', 'true');
+  panel.setAttribute('aria-labelledby', 'ap-activity-title');
+  panel.innerHTML = `<section><header><h1 id="ap-activity-title">AP Activity</h1><button type="button" id="ap-activity-close">Back to game</button></header>
+    <p id="ap-activity-slot"></p>
+    <nav role="tablist" aria-label="Activity filter"><button role="tab" data-filter="all" aria-selected="true">All</button><button role="tab" data-filter="sent" aria-selected="false">Sent</button><button role="tab" data-filter="received" aria-selected="false">Received</button></nav>
+    <p id="ap-activity-summary" role="status" aria-live="polite"></p>
+    <ol id="ap-activity-list"></ol>
+    <p id="ap-activity-empty">No activity yet.</p>
+    <p><small>Saved in this browser for this room and slot (up to 1,000 entries). Times show when this browser first observed each entry. Received history can be replayed by AP; earlier sent items appear only if AP reports them again. Submitted checks are listed separately from confirmed item sends.</small></p></section>`;
+  document.body.append(launch, panel);
+  // Prevent touches in the log from reaching OpenFL's window input handlers.
+  for (const type of ['mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'touchmove', 'pointerdown', 'pointerup'])
+    panel.addEventListener(type, event => event.stopPropagation());
+  let scope = '', rows = new Map(), filter = 'all';
+  const list = panel.querySelector('ol');
+  const tabs = [...panel.querySelectorAll('[role=tab]')];
+  function close() {panel.hidden = true; launch.focus();}
+  launch.addEventListener('click', event => {event.stopPropagation();panel.hidden = false;render();panel.querySelector('#ap-activity-close').focus();});
+  panel.querySelector('#ap-activity-close').addEventListener('click', close);
+  panel.addEventListener('keydown', event => {
+    event.stopPropagation();
+    if (event.key === 'Escape') {event.preventDefault();close();}
+    if (event.key === 'Tab') {
+      const focusable = [...panel.querySelectorAll('button')];
+      if (event.shiftKey && document.activeElement === focusable[0]) {event.preventDefault();focusable.at(-1).focus();}
+      else if (!event.shiftKey && document.activeElement === focusable.at(-1)) {event.preventDefault();focusable[0].focus();}
+    }
+  });
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => {filter = tab.dataset.filter;render();});
+    tab.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const index = tabs.indexOf(tab);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : (index + (event.key === 'ArrowRight' ? 1 : 2)) % 3;
+      filter = tabs[next].dataset.filter;render();tabs[next].focus();
+    });
+  }
+  function render() {
+    for (const tab of tabs) {
+      tab.setAttribute('aria-selected', String(tab.dataset.filter === filter));
+      tab.tabIndex = tab.dataset.filter === filter ? 0 : -1;
+    }
+    const all = [...rows.values()].sort((a, b) => b.time - a.time || b.key.localeCompare(a.key));
+    const shown = all.filter(row => filter === 'all' || (filter === 'sent' ? row.kind === 'sent' || row.kind === 'check' : row.kind === 'received'));
+    panel.querySelector('#ap-activity-summary').textContent = `${all.filter(r => r.kind === 'sent').length} items sent · ${all.filter(r => r.kind === 'received').length} received · ${all.filter(r => r.kind === 'check').length} checks logged`;
+    const fragment = document.createDocumentFragment();
+    for (const row of shown) {
+      const li = document.createElement('li');
+      const kind = document.createElement('span');kind.className = 'ap-kind';
+      kind.textContent = row.kind === 'check' ? 'Check' : row.kind === 'sent' ? 'Sent item' : 'Received item';
+      const time = document.createElement('time');
+      const date = new Date(row.time);time.dateTime = date.toISOString();time.textContent = date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});time.title = date.toLocaleString();
+      const title = document.createElement('strong');title.textContent = row.text;
+      const detail = document.createElement('small');detail.textContent = row.detail;
+      li.append(kind, time, title, detail);fragment.append(li);
+    }
+    list.replaceChildren(fragment);
+    panel.querySelector('#ap-activity-empty').hidden = shown.length !== 0;
+    panel.querySelector('#ap-activity-empty').textContent = filter === 'all' ? 'No activity yet. Received items and checks will appear here as AP reports them.' : `No ${filter} activity logged yet.`;
+  }
+  window.addEventListener('bumpstik-ap-activity', event => {
+    const data = event.detail;
+    if (scope !== data.scope) {
+      scope = data.scope;rows = new Map();
+      try {
+        const stored = JSON.parse(localStorage.getItem('bumpstik-ap-activity:' + scope) || '[]');
+        if (Array.isArray(stored)) for (const row of stored)
+          if (typeof row.key === 'string' && ['check','sent','received'].includes(row.kind) && Number.isFinite(row.time)) rows.set(row.key, row);
+      } catch {}
+    }
+    for (const row of data.rows) {
+      const previous = rows.get(row.key);
+      rows.set(row.key, {...row, time:previous?.time ?? row.time,
+        text:previous && /^(Item|Location) #/.test(row.text) ? previous.text : row.text});
+    }
+    const retained = [...rows.values()].sort((a,b) => b.time-a.time).slice(0,1000);
+    rows = new Map(retained.map(row => [row.key,row]));
+    try {localStorage.setItem('bumpstik-ap-activity:' + scope, JSON.stringify(retained));} catch {}
+    launch.hidden = !data.visible;
+    if (!data.visible) panel.hidden = true;
+    panel.querySelector('#ap-activity-slot').textContent = 'Player: ' + data.slot;
+    if (!panel.hidden) render();
+  });
+})();
