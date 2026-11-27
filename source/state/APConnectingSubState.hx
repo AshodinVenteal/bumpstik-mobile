@@ -93,15 +93,14 @@ class APConnectingSubState extends FlxSubState
 	{
 		if (result == null)
 		{
-			trace("Disconnected");
-			result = "Disconnected";
+			phase = "Connection lost; retrying WSS";
 		}
 	}
 
 	function onSocketError(message:String)
 	{
 		if (result == null)
-			result = "SocketError";
+			phase = "Socket failed; retrying WSS";
 	}
 
 	function onSlotConnected(slotData:Dynamic)

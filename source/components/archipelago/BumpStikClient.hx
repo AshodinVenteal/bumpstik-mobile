@@ -44,6 +44,19 @@ class BumpStikClient extends Client
 		ConnectSlot(_slotName, _password, 0x7, tags, {major: 0, minor: 5, build: 0});
 	}
 
+	#if html5
+	/** The upstream close handler toggles WS/WSS before a first connection.
+		HTTPS browsers cannot use its WS fallback. Keep retries on WSS. */
+	override function onclose()
+	{
+		var wasConnected = state > ap.Definitions.State.SOCKET_CONNECTING;
+		state = ap.Definitions.State.DISCONNECTED;
+		_ws = null;
+		if (wasConnected)
+			onSocketDisconnected.dispatch();
+	}
+	#end
+
 	// public override function LocationChecks(locations:Array<Int>):Bool
 	// {
 	// 	if (state == SLOT_CONNECTED)
