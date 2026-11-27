@@ -125,7 +125,7 @@ class APGameState extends ClassicGameState
 		#if html5
 		_saveListener = _ -> requestSave();
 		_visibilityListener = _ -> {
-			if (js.Browser.document.visibilityState == "hidden") requestSave();
+			if (js.Browser.document.hidden) requestSave();
 		};
 		js.Browser.window.addEventListener("bumpstik-save-game", _saveListener);
 		js.Browser.window.addEventListener("pagehide", _saveListener);
