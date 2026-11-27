@@ -44,7 +44,7 @@
   panel.innerHTML = `<section><header><h1 id="ap-activity-title">AP Activity</h1><button type="button" id="ap-activity-close">Back to game</button></header>
     <p id="ap-activity-slot"></p>
     <div id="ap-check-progress" role="status" aria-live="polite"><strong id="ap-checks-remaining">—</strong> checks left
-      <progress id="ap-checks-bar" aria-label="Checks confirmed by AP" max="1" value="0"></progress>
+      <progress id="ap-checks-bar" aria-label="Checks sent or confirmed by AP" max="1" value="0"></progress>
       <p id="ap-checks-detail">Waiting for room check totals.</p></div>
     <nav role="tablist" aria-label="Activity filter"><button role="tab" data-filter="all" aria-selected="true">All</button><button role="tab" data-filter="sent" aria-selected="false">Sent</button><button role="tab" data-filter="received" aria-selected="false">Received</button></nav>
     <div class="ap-legend" aria-label="Item classifications"><span class="ap-classification" data-classification="progression">● Progression</span><span class="ap-classification" data-classification="useful">● Useful</span><span class="ap-classification" data-classification="trap">● Trap</span><span class="ap-classification" data-classification="filler">● Filler</span></div>
@@ -119,9 +119,10 @@
     launch.setAttribute('aria-label', `AP Activity, ${badge}`);
     panel.querySelector('#ap-checks-remaining').textContent = known ? progress.remaining : '—';
     panel.querySelector('#ap-checks-bar').max = known ? Math.max(1, progress.total) : 1;
-    panel.querySelector('#ap-checks-bar').value = known ? progress.confirmed : 0;
+    const submitted = known ? (progress.submitted || 0) : 0;
+    panel.querySelector('#ap-checks-bar').value = known ? progress.confirmed + submitted : 0;
     panel.querySelector('#ap-checks-detail').textContent = known
-      ? `${progress.confirmed} / ${progress.total} confirmed by AP · ${progress.unfinished} unfinished · ${progress.pending} waiting to sync${progress.connected ? '' : ' · Offline: last confirmed totals'}`
+      ? `${progress.confirmed} / ${progress.total} confirmed by AP${submitted ? ` · ${submitted} sent, awaiting confirmation` : ''} · ${progress.unfinished} unfinished · ${progress.pending} waiting to sync${progress.connected ? '' : ' · Offline: last known totals'}`
       : 'Waiting for room check totals.';
     if (scope !== data.scope) {
       scope = data.scope;rows = new Map();

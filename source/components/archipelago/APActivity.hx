@@ -13,6 +13,7 @@ class APActivity
 	private var allLocations:Map<Int, Bool> = [];
 	private var confirmedLocations:Map<Int, Bool> = [];
 	private var pendingLocations:Map<Int, Bool> = [];
+	private var submittedLocations:Map<Int, Bool> = [];
 	private var hasSnapshot = false;
 
 	public function new(client:Client)
@@ -28,6 +29,7 @@ class APActivity
 			requested = [];
 			allLocations = [];
 			confirmedLocations = [];
+			submittedLocations = [];
 			for (location in client.missingLocations)
 				allLocations[location] = true;
 			for (location in client.checkedLocations)
@@ -63,6 +65,9 @@ class APActivity
 	{
 		if (item.player != client.slotnr)
 			return;
+		// ItemSend is also a server confirmation of this location, even when
+		// its RoomUpdate packet arrives later.
+		confirm(item.location);
 		var key = 'sent:${item.location}:$recipient';
 		if (!entries.exists(key))
 			entries[key] = {key: key, kind: "sent", time: Date.now().getTime(), item: item, recipient: recipient};
@@ -72,19 +77,28 @@ class APActivity
 	public function check(location:Int, queued:Bool)
 	{
 		if (!confirmedLocations.exists(location))
-			pendingLocations[location] = true;
+		{
+			if (queued)
+				pendingLocations[location] = true;
+			else
+			{
+				submittedLocations[location] = true;
+				pendingLocations.remove(location);
+			}
+		}
 		var key = 'check:$location';
+		var status = confirmedLocations.exists(location) ? "Confirmed by AP" : queued ? "Queued offline" : "Submitted to AP";
 		if (!entries.exists(key))
-			entries[key] = {key: key, kind: "check", time: Date.now().getTime(), location: location, status: queued ? "Queued offline" : "Submitted to AP"};
+			entries[key] = {key: key, kind: "check", time: Date.now().getTime(), location: location, status: status};
 		else if (entries[key].status != "Confirmed by AP")
-			entries[key].status = queued ? "Queued offline" : "Submitted to AP";
+			entries[key].status = status;
 		publish();
 	}
 
 	/** Include completed tasks waiting in the game state's send buffer. */
 	public function queue(location:Int)
 	{
-		if (!confirmedLocations.exists(location))
+		if (!confirmedLocations.exists(location) && !submittedLocations.exists(location))
 			pendingLocations[location] = true;
 		publish();
 	}
@@ -92,16 +106,20 @@ class APActivity
 	function checked(locations:Array<Int>)
 	{
 		for (location in locations)
-		{
-			allLocations[location] = true;
-			confirmedLocations[location] = true;
-			pendingLocations.remove(location);
-			var key = 'check:$location';
-			if (entries.exists(key))
-				entries[key].status = "Confirmed by AP";
-		}
+			confirm(location);
 		scoutChecked(locations);
 		publish();
+	}
+
+	function confirm(location:Int)
+	{
+		allLocations[location] = true;
+		confirmedLocations[location] = true;
+		pendingLocations.remove(location);
+		submittedLocations.remove(location);
+		var key = 'check:$location';
+		if (entries.exists(key))
+			entries[key].status = "Confirmed by AP";
 	}
 
 	/** Scout only completed checks, without creating hints or spending points. */
@@ -142,12 +160,14 @@ class APActivity
 	function publish()
 	{
 		#if html5
-		var total = 0, confirmed = 0, pending = 0;
+		var total = 0, confirmed = 0, pending = 0, submitted = 0;
 		for (location in allLocations.keys())
 		{
 			total++;
 			if (confirmedLocations.exists(location))
 				confirmed++;
+			else if (submittedLocations.exists(location))
+				submitted++;
 			else if (pendingLocations.exists(location))
 				pending++;
 		}
@@ -179,7 +199,8 @@ class APActivity
 			slot: client.get_player_alias(client.slotnr),
 			visible: visible,
 			progress: {known: hasSnapshot, connected: client.state == ap.Definitions.State.SLOT_CONNECTED,
-				total: total, confirmed: confirmed, remaining: total - confirmed, pending: pending, unfinished: total - confirmed - pending},
+				total: total, confirmed: confirmed, submitted: submitted, remaining: total - confirmed - submitted,
+				pending: pending, unfinished: total - confirmed - submitted - pending},
 			rows: rows
 		}}));
 		#end
