@@ -101,10 +101,10 @@ class APPlayerState extends ClassicPlayerState
 	public var totalBlock(get, never):Int;
 
 	/** The player's current level. Setting this value will affect the task list.**/
-	public var level(default, set):Int;
+	public var level(default, set):Int = 0;
 
 	/** _Read-only._ The player's current list of tasks. **/
-	public var tasks(get, null):Array<APTaskV2>;
+	public var tasks(get, null):Array<APTaskV2> = [];
 
 	/** The player's current special bumper schedule. **/
 	private var _sched:DynamicAccess<DeploymentSchedule>;
@@ -194,7 +194,7 @@ class APPlayerState extends ClassicPlayerState
 		_reg["paint.starting"] = 0;
 		_reg["turner.starting"] = 0;
 		_reg["score.accrued.level"] = 0;
-		_reg["score.accured.game"] = 0;
+		_reg["score.accrued.game"] = 0;
 		_reg["block.accrued.level"] = 0;
 		_reg["block.accrued.game"] = 0;
 		_reg["ap.last"] = -1;
