@@ -192,8 +192,8 @@ class BumperGenerator
 		_rng = new FlxRandom(u.unserialize());
 		_rng.currentSeed = u.unserialize();
 		colorOpts = u.unserialize();
-		colorLimit = u.unserialize();
+		@:bypassAccessor colorLimit = u.unserialize();
 		initColors = u.unserialize();
-		colors = u.unserialize();
+		@:bypassAccessor colors = u.unserialize();
 	}
 }

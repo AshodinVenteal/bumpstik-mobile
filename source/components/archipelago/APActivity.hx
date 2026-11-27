@@ -16,6 +16,22 @@ class APActivity
 	private var submittedLocations:Map<Int, Bool> = [];
 	private var hasSnapshot = false;
 	private var taskState:Dynamic = null;
+	private var saveState:Dynamic = {status: "pending", time: null};
+
+	public function saved(status:String, ?time:Float)
+	{
+		saveState = {status: status, time: time};
+		publish();
+	}
+
+	public function unconfirmedChecks():Array<Int>
+	{
+		var ids = [for (id in pendingLocations.keys()) id];
+		for (id in submittedLocations.keys())
+			if (!ids.contains(id))
+				ids.push(id);
+		return ids;
+	}
 
 	public function updateTasks(level:Int, tasks:Array<APTaskV2>)
 	{
@@ -229,6 +245,7 @@ class APActivity
 			slot: client.get_player_alias(client.slotnr),
 			visible: visible,
 			tasks: taskState,
+			save: saveState,
 			progress: {known: hasSnapshot, connected: client.state == ap.Definitions.State.SLOT_CONNECTED,
 				total: total, confirmed: confirmed, submitted: submitted, remaining: total - confirmed - submitted,
 				pending: pending, unfinished: total - confirmed - submitted - pending},

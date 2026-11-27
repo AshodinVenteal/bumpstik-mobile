@@ -83,6 +83,8 @@ abstract class CommonGameState extends FlxState
 				try {
 					deserialize(save.data);
 				} catch (e) {
+					trace("Could not restore saved game", e);
+					_playersv2 = [];
 					createGame();
 				}
 				// deserialize does not create a hud, though
@@ -181,22 +183,23 @@ abstract class CommonGameState extends FlxState
 		Saves the game in progress.
 		@param file _Optional._ The file to erase. If not specified, `gameName` is used.
 	**/
-	function saveGame(?file:String)
+	function saveGame(?file:String):Bool
 	{
 		if (file == null)
 			file = gameName;
 
-		var save = new FlxSave();
-		save.bind(file);
-		save.erase();
-		save.bind(file);
-
 		var data = serialize();
+		var save = new FlxSave();
+		if (!save.bind(file))
+		{
+			save.destroy();
+			return false;
+		}
 		for (key in data.keys())
 			Reflect.setField(save.data, key, data[key]);
 		save.data.timestamp = Date.now().getTime();
 
-		save.close();
+		return save.close();
 	}
 
 	/**
@@ -217,7 +220,8 @@ abstract class CommonGameState extends FlxState
 	function prepareBoard()
 	{
 		for (player in _playersv2)
-			add(player.board);
+			if (player.board != null)
+				add(player.board);
 
 		if (_p.board != null)
 		{

@@ -502,7 +502,7 @@ abstract class CommonPlayerState
 	private function hxSerialize(s:Serializer)
 	{
 		s.serialize(id);
-		s.serialize(board.serialize());
+		s.serialize(board != null ? board.serialize() : null);
 		s.serialize(score);
 		s.serialize(block);
 		s.serialize(launched);
@@ -528,12 +528,14 @@ abstract class CommonPlayerState
 		init();
 		
 		this.id = u.unserialize();
-		this.board = deserializeBoard(u.unserialize());
-		this.score = u.unserialize();
-		this.block = u.unserialize();
+		var boardData = u.unserialize();
+		this.board = boardData != null ? deserializeBoard(boardData) : null;
+		// Restore raw values without awarding paint or updating tasks before
+		// the saved registry and task list have been loaded.
+		@:bypassAccessor this.score = u.unserialize();
+		@:bypassAccessor this.block = u.unserialize();
 		this.launched = u.unserialize();
-		if (cast(u.unserialize(), Bool))
-			this.next = Bumper.fromSaved(u.unserialize());
+		@:bypassAccessor this.next = cast(u.unserialize(), Bool) ? Bumper.fromSaved(u.unserialize()) : null;
 		this.multiStack = u.unserialize();
 		_dfltMultiStack = u.unserialize();
 		_bg = u.unserialize();

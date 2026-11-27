@@ -713,7 +713,8 @@ class APPlayerState extends ClassicPlayerState
 		_rng.currentSeed = u.unserialize();
 		this.taskSkip = u.unserialize();
 		this.turner = u.unserialize();
-		this.level = u.unserialize();
+		// Loading a level must not regenerate tasks or reset accrued scores.
+		@:bypassAccessor this.level = u.unserialize();
 		this.tasks = u.unserialize();
 		this._sched = u.unserialize();
 	}

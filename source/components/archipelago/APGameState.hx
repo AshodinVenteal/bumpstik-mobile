@@ -50,6 +50,14 @@ class APGameState extends ClassicGameState
 
 	/** Any checks that have been marked to be sent in the next Update call. **/
 	private var _checkBuffer:Array<APLocation> = [];
+	private var _saveDirty = true;
+	private var _saveReady = false;
+	private var _nextSaveAttempt:Float = 0;
+	private var _savedAt:Null<Float> = null;
+	#if html5
+	private var _saveListener:js.html.Event->Void;
+	private var _visibilityListener:js.html.Event->Void;
+	#end
 
 	/** Whether the user is attempting to use a Turner. **/
 	private var _turnerMode = false; // TODO: probably a better way to do this
@@ -112,11 +120,30 @@ class APGameState extends ClassicGameState
 
 		if (_items != null)
 			_pAP.onItemsReceived(_items);
+		_ap.onItemsReceived.add(onSaveItems);
+		_saveReady = true;
+		#if html5
+		_saveListener = _ -> requestSave();
+		_visibilityListener = _ -> {
+			if (js.Browser.document.visibilityState == "hidden") requestSave();
+		};
+		js.Browser.window.addEventListener("bumpstik-save-game", _saveListener);
+		js.Browser.window.addEventListener("pagehide", _saveListener);
+		js.Browser.document.addEventListener("visibilitychange", _visibilityListener);
+		#end
 		cast(_ap, BumpStikClient).activity.show(true);
 	}
 
 	override function destroy()
 	{
+		if (_saveDirty && canSave()) saveGame();
+		_saveReady = false;
+		_ap.onItemsReceived.remove(onSaveItems);
+		#if html5
+		js.Browser.window.removeEventListener("bumpstik-save-game", _saveListener);
+		js.Browser.window.removeEventListener("pagehide", _saveListener);
+		js.Browser.document.removeEventListener("visibilitychange", _visibilityListener);
+		#end
 		cast(_ap, BumpStikClient).activity.show(false);
 		_ap.onSocketConnected.remove(onSocketConnect);
 		_ap.onSlotConnected.remove(onSlotConnect);
@@ -540,10 +567,46 @@ class APGameState extends ClassicGameState
 		cast(_ap, BumpStikClient).activity.updateTasks(_pAP.level, _pAP.tasks);
 
 	function onTaskListLevel(id:String, level:Int, tasks:Array<APTaskV2>)
+	{
+		_saveDirty = true;
 		refreshTaskList();
+	}
 
 	function onTaskListProgress(id:String, index:Int, task:APTaskV2)
+	{
+		_saveDirty = true;
 		refreshTaskList();
+	}
+
+	function onSaveItems(items:Array<NetworkItem>)
+		_saveDirty = true;
+
+	function onSaveInventory(id:String, count:Int)
+		_saveDirty = true;
+
+	function canSave():Bool
+		return _saveReady && (_pAP.level >= 6 || _pAP.level == -1 ||
+			(_p.board != null && _p.board.state == "initial" && _p.next != null && _selectedColor == null && !_turnerMode));
+
+	function requestSave()
+	{
+		_saveDirty = true;
+		if (canSave()) saveGame();
+		else cast(_ap, BumpStikClient).activity.saved("pending", _savedAt);
+	}
+
+	override function saveGame(?file:String):Bool
+	{
+		if (!canSave()) { _saveDirty = true; return false; }
+		var success = false;
+		try { success = super.saveGame(file); }
+		catch (e:Dynamic) { trace("Could not save AP checkpoint", e); }
+		_saveDirty = !success;
+		_nextSaveAttempt = haxe.Timer.stamp() + (success ? 0 : 5);
+		if (success) _savedAt = Date.now().getTime();
+		cast(_ap, BumpStikClient).activity.saved(success ? "saved" : "error", _savedAt);
+		return success;
+	}
 
 	/**
 		Connects this game state to a player state's events.
@@ -557,6 +620,9 @@ class APGameState extends ClassicGameState
 		_pAP.onBroadcast.add(onBroadcast);
 		_pAP.onLevelChanged.add(onTaskListLevel);
 		_pAP.onTaskUpdated.add(onTaskListProgress);
+		_pAP.onPaintChanged.add(onSaveInventory);
+		_pAP.onTurnerChanged.add(onSaveInventory);
+		_pAP.onTaskSkipChanged.add(onSaveInventory);
 	}
 
 	/** Disconnects this game state from the HUD's events. **/
@@ -579,6 +645,9 @@ class APGameState extends ClassicGameState
 		_pAP.onBroadcast.remove(onBroadcast);
 		_pAP.onLevelChanged.remove(onTaskListLevel);
 		_pAP.onTaskUpdated.remove(onTaskListProgress);
+		_pAP.onPaintChanged.remove(onSaveInventory);
+		_pAP.onTurnerChanged.remove(onSaveInventory);
+		_pAP.onTaskSkipChanged.remove(onSaveInventory);
 	}
 
 	override function update(elapsed:Float)
@@ -596,21 +665,36 @@ class APGameState extends ClassicGameState
 		}
 
 		super.update(elapsed);
+		if (_saveDirty && canSave() && haxe.Timer.stamp() >= _nextSaveAttempt)
+			saveGame();
 	}
 
 	override function serialize():DynamicAccess<Dynamic>
 	{
 		var data = super.serialize();
-		data["apqueue"] = cast(_ap, BumpStikClient).checkQueue;
+		var ids = cast(_ap, BumpStikClient).activity.unconfirmedChecks();
+		for (location in _checkBuffer)
+			if (!ids.contains(location)) ids.push(location);
+		for (queued in cast(_ap, BumpStikClient).checkQueue)
+			switch (queued) {
+				case Check(location): if (!ids.contains(location)) ids.push(location);
+				default:
+			}
+		data["apqueue"] = ids;
 		return data;
 	}
 
 	override function deserialize(data:DynamicAccess<Dynamic>, ignoreGameName:Bool = false)
 	{
 		super.deserialize(data, ignoreGameName);
-		var checks:Array<Int> = data["apqueue"];
-		if (checks.length > 0)
-			_ap.LocationChecks(checks);
+		var checks:Array<Dynamic> = data["apqueue"];
+		if (checks != null)
+			for (location in checks)
+				if (Std.isOfType(location, Int) && !_ap.checkedLocations.contains(location) && !_checkBuffer.contains(location))
+				{
+					_checkBuffer.push(location);
+					cast(_ap, BumpStikClient).activity.queue(location);
+				}
 	}
 
 	// !------------------------- DEPRECATED

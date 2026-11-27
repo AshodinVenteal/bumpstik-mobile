@@ -27,6 +27,8 @@
     #ap-check-progress strong{font-size:28px;color:#edf3ff}
     #ap-check-progress progress{display:block;width:100%;height:14px;margin:10px 0;accent-color:#9dc8ff}
     #ap-check-progress p{margin:4px 0 0;font-size:14px}
+    #ap-save-controls{display:flex;align-items:center;gap:12px;margin:12px 0}
+    #ap-save-controls p{margin:0;font-size:14px}#ap-save-controls button{flex-shrink:0}
     #ap-task-list li{--item-color:#a7ccff}
     #ap-task-list li[data-complete=true]{--item-color:#9ee6b2}
     #ap-task-list li[data-complete=true] progress{accent-color:#9ee6b2}
@@ -52,6 +54,8 @@
   panel.setAttribute('aria-labelledby', 'ap-activity-title');
   panel.innerHTML = `<section><header><h1 id="ap-activity-title">AP Activity</h1><button type="button" id="ap-activity-close">Back to game</button></header>
     <p id="ap-activity-slot"></p>
+    <div id="ap-save-controls"><button type="button" id="ap-save-now">Save now</button><p id="ap-save-status" role="status" aria-live="polite">Waiting for a checkpoint…</p></div>
+    <p><small>Autosaves after completed moves and AP updates, on this browser and device. Refreshing during a move restores the last saved turn. Reconnect to the same room and slot to resume.</small></p>
     <div id="ap-check-progress" role="status" aria-live="polite"><strong id="ap-checks-remaining">—</strong> checks left
       <progress id="ap-checks-bar" aria-label="Checks sent or confirmed by AP" max="1" value="0"></progress>
       <p id="ap-checks-detail">Waiting for room check totals.</p></div>
@@ -77,6 +81,10 @@
     filter = 'tasks';panel.hidden = false;panel.scrollTop = 0;render();panel.querySelector('#ap-activity-close').focus();
   });
   panel.querySelector('#ap-activity-close').addEventListener('click', close);
+  panel.querySelector('#ap-save-now').addEventListener('click', () => {
+    panel.querySelector('#ap-save-status').textContent = 'Saving…';
+    window.dispatchEvent(new CustomEvent('bumpstik-save-game'));
+  });
   panel.addEventListener('keydown', event => {
     event.stopPropagation();
     if (event.key === 'Escape') {event.preventDefault();close();}
@@ -161,6 +169,12 @@
   window.addEventListener('bumpstik-ap-activity', event => {
     const data = event.detail;
     taskState = data.tasks || null;
+    const save = data.save;
+    const savedTime = save?.time ? new Date(save.time).toLocaleTimeString() : null;
+    panel.querySelector('#ap-save-status').textContent = save?.status === 'saved'
+      ? `Saved on this device at ${savedTime}.`
+      : save?.status === 'error' ? 'Could not save in this browser. Keep this page open and try Save now.'
+      : `Waiting for the current move to finish.${savedTime ? ' Last saved at '+savedTime+'.' : ''}`;
     const progress = data.progress;
     const known = progress?.known === true;
     const badge = known ? `${progress.remaining} checks left` : 'Waiting for AP…';
