@@ -127,13 +127,7 @@ class Launcher extends BoardObject
 	{
 		if (enabled)
 		{
-			#if mobile
-			var touch = FlxG.touches.getFirst();
-			var pos = touch != null ? touch.getWorldPosition() : null;
-			#else
-			var pos = FlxG.mouse.getWorldPosition();
-			#end
-			var isOver = pos != null ? overlapsPoint(pos) : false;
+			var isOver = isPressedOver();
 
 			if (owner != null && owner.bumperAt(forwardX, forwardY) != null)
 				state = Blocked;
@@ -149,11 +143,9 @@ class Launcher extends BoardObject
 
 	function onBaseDown()
 	{
-		#if mobile
+		// Touch screens do not have a persistent hover state.  A launcher can be
+		// tapped directly even if no pointer-over event was generated first.
 		if (state == Hovering || state == Open)
-		#else
-		if (state == Hovering)
-		#end
 		state = Selected;
 	}
 
@@ -185,16 +177,46 @@ class Launcher extends BoardObject
 
 		if (state == SelectedNotHovering)
 		{
-			#if mobile
-			var touch = FlxG.touches.getFirst();
-			if (touch != null && touch.justReleased)
-			#else
-			if (FlxG.mouse.justReleased)
-			#end
+			if (wasJustReleased())
 			{
 				state = Open;
 			}
 		}
+	}
+
+	/** Returns whether an active mouse or touch pointer is over this launcher. **/
+	function isPressedOver():Bool
+	{
+		#if !FLX_NO_TOUCH
+		var touch = FlxG.touches.getFirst();
+		if (touch != null && touch.pressed && overlapsPoint(touch.getWorldPosition()))
+			return true;
+		#end
+
+		#if !FLX_NO_MOUSE
+		var mousePos = FlxG.mouse.getWorldPosition();
+		if (mousePos != null && overlapsPoint(mousePos))
+			return true;
+		#end
+
+		return false;
+	}
+
+	/** Returns whether either supported pointer type was released this frame. **/
+	function wasJustReleased():Bool
+	{
+		#if !FLX_NO_TOUCH
+		var touch = FlxG.touches.getFirst();
+		if (touch != null && touch.justReleased)
+			return true;
+		#end
+
+		#if !FLX_NO_MOUSE
+		if (FlxG.mouse.justReleased)
+			return true;
+		#end
+
+		return false;
 	}
 
 	/**

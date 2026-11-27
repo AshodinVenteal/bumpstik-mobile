@@ -1,0 +1,50 @@
+name: Deploy Bumper Stickers to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: '4.3.7'
+      - name: Install build dependencies
+        run: |
+          haxelib install lime --quiet
+          haxelib install openfl --quiet
+          haxelib install flixel --quiet
+          haxelib install flixel-addons --quiet
+          haxelib install flixel-ui --quiet
+          haxelib install hxArchipelago --quiet
+          haxelib install helder.set --quiet
+          haxelib install jsoni18n --quiet
+      - name: Build the HTML5 game
+        run: lime build html5 -final
+      - name: Add the mobile browser shell
+        run: node scripts/prepare-pages.mjs export/html5/bin
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: export/html5/bin
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

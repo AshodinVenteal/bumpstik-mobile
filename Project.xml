@@ -17,8 +17,9 @@
 	<!--These window settings apply to all targets-->
 	<window width="720" height="480" fps="60" background="#000000" hardware="true" vsync="false" />
 
-	<!--HTML5-specific-->
-	<window if="html5" resizable="false" />
+	<!--HTML5-specific.  Let the canvas resize; the Pages shell keeps its 3:2
+		aspect ratio and the game recalculates its cameras when the viewport changes.-->
+	<window if="html5" resizable="true" />
 
 	<!--Desktop-specific-->
 	<window if="desktop" orientation="landscape" fullscreen="false" resizable="true" />
