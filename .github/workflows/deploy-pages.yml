@@ -33,7 +33,7 @@ jobs:
           haxelib install helder.set --quiet
           haxelib install jsoni18n --quiet
       - name: Build the HTML5 game
-        run: lime build html5 -final
+        run: haxelib run lime build html5 -final
       - name: Add the mobile browser shell
         run: node scripts/prepare-pages.mjs export/html5/bin
       - uses: actions/upload-pages-artifact@v3
