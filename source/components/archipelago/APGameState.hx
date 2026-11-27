@@ -297,7 +297,10 @@ class APGameState extends ClassicGameState
 				null;
 		}
 		if (check != null && !_checkBuffer.contains(check))
+		{
 			_checkBuffer.push(check);
+			cast(_ap, BumpStikClient).activity.queue(check);
+		}
 	}
 
 	/**

@@ -3,13 +3,17 @@ package components.archipelago;
 import ap.Client;
 import ap.PacketTypes.NetworkItem;
 
-/** Read-only activity model. It never sends packets or advances checks. **/
+/** Activity and confirmed progress. Scouting reads completed checks only. **/
 class APActivity
 {
 	private var client:Client;
 	private var entries:Map<String, Dynamic> = [];
 	private var visible = false;
 	private var requested:Map<Int, Bool> = [];
+	private var allLocations:Map<Int, Bool> = [];
+	private var confirmedLocations:Map<Int, Bool> = [];
+	private var pendingLocations:Map<Int, Bool> = [];
+	private var hasSnapshot = false;
 
 	public function new(client:Client)
 	{
@@ -18,8 +22,21 @@ class APActivity
 		client.onLocationChecked.add(checked);
 		client.onLocationInfo.add(scouted);
 		client.onDataPackageChanged.add(_ -> publish());
+		client.onSocketDisconnected.add(() -> publish());
+		client.onSocketConnected.add(() -> publish());
 		client.onSlotConnected.add(_ -> {
 			requested = [];
+			allLocations = [];
+			confirmedLocations = [];
+			for (location in client.missingLocations)
+				allLocations[location] = true;
+			for (location in client.checkedLocations)
+			{
+				allLocations[location] = true;
+				confirmedLocations[location] = true;
+				pendingLocations.remove(location);
+			}
+			hasSnapshot = true;
 			scoutChecked(client.checkedLocations);
 			publish();
 		});
@@ -54,6 +71,8 @@ class APActivity
 
 	public function check(location:Int, queued:Bool)
 	{
+		if (!confirmedLocations.exists(location))
+			pendingLocations[location] = true;
 		var key = 'check:$location';
 		if (!entries.exists(key))
 			entries[key] = {key: key, kind: "check", time: Date.now().getTime(), location: location, status: queued ? "Queued offline" : "Submitted to AP"};
@@ -62,10 +81,21 @@ class APActivity
 		publish();
 	}
 
+	/** Include completed tasks waiting in the game state's send buffer. */
+	public function queue(location:Int)
+	{
+		if (!confirmedLocations.exists(location))
+			pendingLocations[location] = true;
+		publish();
+	}
+
 	function checked(locations:Array<Int>)
 	{
 		for (location in locations)
 		{
+			allLocations[location] = true;
+			confirmedLocations[location] = true;
+			pendingLocations.remove(location);
 			var key = 'check:$location';
 			if (entries.exists(key))
 				entries[key].status = "Confirmed by AP";
@@ -112,6 +142,15 @@ class APActivity
 	function publish()
 	{
 		#if html5
+		var total = 0, confirmed = 0, pending = 0;
+		for (location in allLocations.keys())
+		{
+			total++;
+			if (confirmedLocations.exists(location))
+				confirmed++;
+			else if (pendingLocations.exists(location))
+				pending++;
+		}
 		var rows:Array<Dynamic> = [];
 		for (entry in entries)
 		{
@@ -139,6 +178,8 @@ class APActivity
 			scope: '${client.seed}:${client.team}:${client.slotnr}',
 			slot: client.get_player_alias(client.slotnr),
 			visible: visible,
+			progress: {known: hasSnapshot, connected: client.state == ap.Definitions.State.SLOT_CONNECTED,
+				total: total, confirmed: confirmed, remaining: total - confirmed, pending: pending, unfinished: total - confirmed - pending},
 			rows: rows
 		}}));
 		#end

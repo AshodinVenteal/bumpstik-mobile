@@ -1,7 +1,8 @@
 (() => {
   const style = document.createElement('style');
   style.textContent = `
-    #ap-activity-button{position:fixed;top:max(4px,env(safe-area-inset-top));right:12px;z-index:20;min-height:48px;padding:10px 16px;border:2px solid #879abd;border-radius:8px;background:#d4e3ff;color:#13203b;font:700 16px system-ui;touch-action:manipulation}
+    #ap-activity-button{position:fixed;top:max(4px,env(safe-area-inset-top));right:12px;z-index:20;min-height:48px;padding:6px 12px;border:2px solid #879abd;border-radius:8px;background:#d4e3ff;color:#13203b;font:700 16px system-ui;touch-action:manipulation}
+    #ap-activity-button small{display:block;font-size:12px;line-height:1.2;margin-top:2px}
     #ap-activity-panel{position:fixed;inset:0;z-index:1000;background:#101827;color:#edf3ff;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;font:16px/1.45 system-ui;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));box-sizing:border-box}
     #ap-activity-panel [hidden],#ap-activity-button[hidden],#ap-activity-panel[hidden]{display:none!important}
     #ap-activity-panel header,#ap-activity-panel nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -22,12 +23,16 @@
     #ap-activity-panel .ap-legend{display:flex;gap:8px 16px;flex-wrap:wrap;margin:16px 0}
     #ap-activity-panel .ap-kind{font-size:13px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:#a8d6ff}
     #ap-activity-panel p{color:#c5d0e3}#ap-activity-panel time{float:right;font-size:13px;color:#b6c7e2}
+    #ap-check-progress{margin:16px 0;padding:14px;background:#1c2940;border:1px solid #536b90;border-radius:8px}
+    #ap-check-progress strong{font-size:28px;color:#edf3ff}
+    #ap-check-progress progress{display:block;width:100%;height:14px;margin:10px 0;accent-color:#9dc8ff}
+    #ap-check-progress p{margin:4px 0 0;font-size:14px}
     #ap-activity-panel :focus-visible,#ap-activity-button:focus-visible{outline:3px solid #ffd37a;outline-offset:3px}
   `;
   document.head.append(style);
   const launch = document.createElement('button');
   launch.id = 'ap-activity-button';
-  launch.textContent = 'AP Activity';
+  launch.innerHTML = 'AP Activity<small id="ap-checks-badge">Waiting for AP…</small>';
   launch.hidden = true;
   launch.setAttribute('aria-haspopup', 'dialog');
   const panel = document.createElement('div');
@@ -38,6 +43,9 @@
   panel.setAttribute('aria-labelledby', 'ap-activity-title');
   panel.innerHTML = `<section><header><h1 id="ap-activity-title">AP Activity</h1><button type="button" id="ap-activity-close">Back to game</button></header>
     <p id="ap-activity-slot"></p>
+    <div id="ap-check-progress" role="status" aria-live="polite"><strong id="ap-checks-remaining">—</strong> checks left
+      <progress id="ap-checks-bar" aria-label="Checks confirmed by AP" max="1" value="0"></progress>
+      <p id="ap-checks-detail">Waiting for room check totals.</p></div>
     <nav role="tablist" aria-label="Activity filter"><button role="tab" data-filter="all" aria-selected="true">All</button><button role="tab" data-filter="sent" aria-selected="false">Sent</button><button role="tab" data-filter="received" aria-selected="false">Received</button></nav>
     <div class="ap-legend" aria-label="Item classifications"><span class="ap-classification" data-classification="progression">● Progression</span><span class="ap-classification" data-classification="useful">● Useful</span><span class="ap-classification" data-classification="trap">● Trap</span><span class="ap-classification" data-classification="filler">● Filler</span></div>
     <p id="ap-activity-summary" role="status" aria-live="polite"></p>
@@ -104,6 +112,17 @@
   }
   window.addEventListener('bumpstik-ap-activity', event => {
     const data = event.detail;
+    const progress = data.progress;
+    const known = progress?.known === true;
+    const badge = known ? `${progress.remaining} checks left` : 'Waiting for AP…';
+    launch.querySelector('small').textContent = badge;
+    launch.setAttribute('aria-label', `AP Activity, ${badge}`);
+    panel.querySelector('#ap-checks-remaining').textContent = known ? progress.remaining : '—';
+    panel.querySelector('#ap-checks-bar').max = known ? Math.max(1, progress.total) : 1;
+    panel.querySelector('#ap-checks-bar').value = known ? progress.confirmed : 0;
+    panel.querySelector('#ap-checks-detail').textContent = known
+      ? `${progress.confirmed} / ${progress.total} confirmed by AP · ${progress.unfinished} unfinished · ${progress.pending} waiting to sync${progress.connected ? '' : ' · Offline: last confirmed totals'}`
+      : 'Waiting for room check totals.';
     if (scope !== data.scope) {
       scope = data.scope;rows = new Map();
       try {
