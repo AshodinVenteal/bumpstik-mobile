@@ -95,7 +95,7 @@ class DialogBox extends FlxSubState
 		title.color = opts.titleColor != null ? opts.titleColor : FlxColor.WHITE;
 
 		var body = new FlxText(0, 0, 0, message, 12);
-		body.fieldWidth = Math.min(body.fieldWidth, 400);
+		body.fieldWidth = Math.min(body.fieldWidth, Math.min(400, FlxG.width - 48));
 		body.color = opts.bodyColor != null ? opts.bodyColor : FlxColor.WHITE;
 		body.alignment = CENTER;
 

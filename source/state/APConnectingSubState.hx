@@ -15,7 +15,8 @@ class APConnectingSubState extends FlxSubState
 	private var _ap:Client;
 	private var _items:Array<NetworkItem> = [];
 
-	public var result(default, null) = "Unknown";
+	public var result(default, null):Null<String> = null;
+	private var _elapsed:Float = 0;
 	public var slotData(default, null):Dynamic = null;
 	public var items(get, null):Array<NetworkItem>;
 
@@ -38,7 +39,6 @@ class APConnectingSubState extends FlxSubState
 		var cancelButton = new FlxButton(0, 0, t("base/dlg/cancel"), () ->
 		{
 			result = "Cancel";
-			close();
 		});
 		TouchButtons.resize(cancelButton);
 
@@ -62,6 +62,7 @@ class APConnectingSubState extends FlxSubState
 
 		_ap.onSlotRefused.add(onSlotRefused);
 		_ap.onSocketDisconnected.add(onSocketDisconnected);
+		_ap.onSocketError.add(onSocketError);
 		_ap.onSlotConnected.add(onSlotConnected);
 		_ap.onItemsReceived.add(onItemsReceived);
 
@@ -71,8 +72,8 @@ class APConnectingSubState extends FlxSubState
 	function onSlotRefused(errors:Array<String>)
 	{
 		trace("Slot refused", errors);
-		result = errors[0];
-		close();
+		if (result == null)
+			result = errors.length > 0 ? errors[0] : "Disconnected";
 	}
 
 	function onSocketDisconnected()
@@ -82,15 +83,21 @@ class APConnectingSubState extends FlxSubState
 			trace("Disconnected");
 			result = "Disconnected";
 		}
-		close();
+	}
+
+	function onSocketError(message:String)
+	{
+		if (result == null)
+			result = "SocketError";
 	}
 
 	function onSlotConnected(slotData:Dynamic)
 	{
+		if (result != null)
+			return;
 		trace("Connected");
 		result = "Connected";
 		this.slotData = slotData;
-		close();
 	}
 
 	function onItemsReceived(items:Array<NetworkItem>)
@@ -100,6 +107,7 @@ class APConnectingSubState extends FlxSubState
 	{
 		_ap.onSlotRefused.remove(onSlotRefused);
 		_ap.onSocketDisconnected.remove(onSocketDisconnected);
+		_ap.onSocketError.remove(onSocketError);
 		_ap.onSlotConnected.remove(onSlotConnected);
 		_ap.onItemsReceived.remove(onItemsReceived);
 		super.destroy();
@@ -108,6 +116,18 @@ class APConnectingSubState extends FlxSubState
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
-		_ap.poll();
+		_elapsed += elapsed;
+		if (result == null && _elapsed >= 15)
+			result = "Timeout";
+		if (result != null)
+		{
+			close();
+			return;
+		}
+		try {
+			_ap.poll();
+		} catch (e:Dynamic) {
+			result = "SocketError";
+		}
 	}
 }

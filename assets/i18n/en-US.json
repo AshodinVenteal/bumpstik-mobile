@@ -41,6 +41,7 @@
         "InvalidPassword": "The password supplied is incorrect.",
         "InvalidItemsHandling": "Please report a bug stating that an \"InvalidItemsHandling\" error was received.",
         "connectionReset": "The server closed the connection.",
+        "connectionFailed": "Could not connect. Check the room host and port, and try again. This HTTPS web client requires a secure WebSocket (WSS) server. A desktop AP server needs a WSS proxy to work here.",
         "default": "An unknown error occurred: :error"
       }
     }

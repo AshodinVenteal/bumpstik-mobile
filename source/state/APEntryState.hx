@@ -37,6 +37,7 @@ class APEntryState extends FlxState
 	private var _tabOrder:Array<FlxInputText> = [];
 
 	private var _state = Entry;
+	private var _afterConnect:Void->Void = null;
 
 	override function create()
 	{
@@ -129,14 +130,32 @@ class APEntryState extends FlxState
 		{
 			var uri = '${_hostInput.text}:${_portInput.text}';
 			if (!wsCheck.match(uri))
-				uri = 'ws://$uri';
+				uri = 'wss://$uri';
+			#if html5
+			// Pages is served over HTTPS; browsers block insecure WebSockets.
+			if (StringTools.startsWith(uri, "ws://"))
+				uri = "wss://" + uri.substr(5);
+			#end
 
 			_state = Connecting;
-			var ap = new BumpStikClient(_slotInput.text, "Bumper Stickers", uri, _pwInput.text.length > 0 ? _pwInput.text : null);
+			var ap:BumpStikClient;
+			try {
+				ap = new BumpStikClient(_slotInput.text, "Bumper Stickers", uri, _pwInput.text.length > 0 ? _pwInput.text : null);
+			} catch (e:Dynamic) {
+				_state = Entry;
+				postError("connectionFailed");
+				return;
+			}
+			var previousAutoPause = FlxG.autoPause;
+			FlxG.autoPause = false;
 
 			var connectSubState = new APConnectingSubState(ap);
 			connectSubState.closeCallback = () ->
 			{
+				// FlxState clears its subState after the close callback returns.
+				// Wait until the parent update to open a replacement dialog.
+				_afterConnect = () -> {
+				FlxG.autoPause = previousAutoPause;
 				_state = Entry;
 				switch (connectSubState.result)
 				{
@@ -153,6 +172,8 @@ class APEntryState extends FlxState
 						_state = Ready(ap, connectSubState.slotData, connectSubState.items);
 					case "Disconnected":
 						postError("connectionReset");
+					case "SocketError" | "Timeout":
+						postError("connectionFailed");
 					case "Cancel":
 					case x = "InvalidSlot" | "InvalidGame":
 						postError(x, ["name" => _slotInput.text]);
@@ -163,6 +184,7 @@ class APEntryState extends FlxState
 				};
 				if (_state == Entry)
 					ap.disconnect_socket();
+				};
 			}
 
 			openSubState(connectSubState);
@@ -175,6 +197,12 @@ class APEntryState extends FlxState
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
+		if (_afterConnect != null)
+		{
+			var finish = _afterConnect;
+			_afterConnect = null;
+			finish();
+		}
 		switch (_state)
 		{
 			case Ready(ap, slotData, items):
