@@ -17,6 +17,7 @@ class APConnectingSubState extends FlxSubState
 
 	public var result(default, null):Null<String> = null;
 	private var _elapsed:Float = 0;
+	public var phase(default, null):String = "Opening secure socket";
 	public var slotData(default, null):Dynamic = null;
 	public var items(get, null):Array<NetworkItem>;
 
@@ -61,6 +62,8 @@ class APConnectingSubState extends FlxSubState
 		}
 
 		_ap.onSlotRefused.add(onSlotRefused);
+		_ap.onSocketConnected.add(onSocketConnected);
+		_ap.onRoomInfo.add(onRoomInfo);
 		_ap.onSocketDisconnected.add(onSocketDisconnected);
 		_ap.onSocketError.add(onSocketError);
 		_ap.onSlotConnected.add(onSlotConnected);
@@ -75,6 +78,12 @@ class APConnectingSubState extends FlxSubState
 		if (result == null)
 			result = errors.length > 0 ? errors[0] : "Disconnected";
 	}
+
+	function onSocketConnected()
+		phase = "Waiting for room information";
+
+	function onRoomInfo()
+		phase = "Signing into the player slot";
 
 	function onSocketDisconnected()
 	{
@@ -106,6 +115,8 @@ class APConnectingSubState extends FlxSubState
 	override function destroy()
 	{
 		_ap.onSlotRefused.remove(onSlotRefused);
+		_ap.onSocketConnected.remove(onSocketConnected);
+		_ap.onRoomInfo.remove(onRoomInfo);
 		_ap.onSocketDisconnected.remove(onSocketDisconnected);
 		_ap.onSocketError.remove(onSocketError);
 		_ap.onSlotConnected.remove(onSlotConnected);
@@ -127,7 +138,7 @@ class APConnectingSubState extends FlxSubState
 		try {
 			_ap.poll();
 		} catch (e:Dynamic) {
-			result = "SocketError";
+			result = "ClientError";
 		}
 	}
 }

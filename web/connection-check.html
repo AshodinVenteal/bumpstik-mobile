@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bumper Stickers connection check</title>
+<style>
+body{color:#eef3ff;background:#111827;font:18px/1.5 system-ui;margin:24px auto;padding:0 20px;max-width:600px}
+label{display:block;margin-top:16px}input,button{box-sizing:border-box;width:100%;font:inherit;min-height:52px;padding:10px;border:1px solid #8898b0;border-radius:6px}
+button{margin-top:24px;background:#c3d6ff;color:#142039;font-weight:bold}button:disabled{opacity:.6}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1f2937;padding:16px}a{color:#b3d3ff}
+</style>
+<h1>Connection check</h1>
+<p>Test this device’s secure connection to your AP room. This reads room information only; it does not log into a player slot.</p>
+<form id="check">
+<label for="host">Host</label><input id="host" value="archipelago.gg" autocapitalize="none" spellcheck="false" required>
+<label for="port">Port</label><input id="port" value="56221" inputmode="numeric" pattern="[0-9]+" required>
+<button id="test">Test connection</button>
+</form>
+<pre id="result" role="status" aria-live="polite">Ready.</pre>
+<p><a href="./?update=socket-diagnostics">Return to game</a></p>
+<script>
+const form = document.querySelector('#check');
+const output = document.querySelector('#result');
+const button = document.querySelector('#test');
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  output.textContent = '';
+  const log = message => output.textContent += message + '\n';
+  const host = document.querySelector('#host').value.trim().replace(/^wss?:\/\//i, '').replace(/\/$/, '');
+  const port = Number(document.querySelector('#port').value);
+  if (!host || port < 1 || port > 65535) {log('Enter a host and a port between 1 and 65535.');return;}
+  const url = `wss://${host}:${port}`;
+  log('Connecting to ' + url);
+  button.disabled = true;
+  let socket, timer, done = false, opened = false;
+  function finish(message) {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    log(message);
+    button.disabled = false;
+    if (socket) socket.close();
+  }
+  try {
+    socket = new WebSocket(url);
+    timer = setTimeout(() => finish('Timed out after 15 seconds. Try the same test on Wi-Fi and mobile data to compare.'), 15000);
+    socket.onopen = () => {opened = true;log('Secure WebSocket opened. Waiting for room information…');};
+    socket.onmessage = event => {
+      try {
+        const packets = JSON.parse(event.data);
+        if (Array.isArray(packets) && packets.some(packet => packet.cmd === 'RoomInfo'))
+          finish('PASS: AP room information received. No WSS proxy is needed for this device and room. If the game still fails, report its exact error and connection step.');
+      } catch { finish('The socket opened, but the response was not valid AP JSON.'); }
+    };
+    socket.onerror = () => finish('FAIL: the browser could not establish or maintain this secure connection. Browsers hide the underlying network/TLS reason. Compare Wi-Fi and mobile data; a proxy or APK is not automatically required.');
+    socket.onclose = event => finish(`Closed before room information arrived (code ${event.code}; socket opened: ${opened}).`);
+  } catch (error) {finish('Could not start the connection: ' + error.message);}
+});
+</script>
+</html>

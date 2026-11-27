@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { copyFile, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const outputDirectory = resolve(process.argv[2] ?? "export/html5/bin");
@@ -30,3 +30,4 @@ if (!html.includes('id="bumpstik-mobile-shell"'))
 html = html.replace(/lime\.embed\s*\("BumpStikAP", "openfl-content", 720, 480,/, 'lime.embed ("BumpStikAP", "openfl-content", window.innerWidth, window.innerHeight,');
 html = html.replace(/if \(typeof window\.devicePixelRatio[\s\S]*?meta\.setAttribute[\s\S]*?\n\s*\}/, '');
 await writeFile(indexPath, html);
+await copyFile(new URL("../web/connection-check.html", import.meta.url), resolve(outputDirectory, "connection-check.html"));

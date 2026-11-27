@@ -143,7 +143,7 @@ class APEntryState extends FlxState
 				ap = new BumpStikClient(_slotInput.text, "Bumper Stickers", uri, _pwInput.text.length > 0 ? _pwInput.text : null);
 			} catch (e:Dynamic) {
 				_state = Entry;
-				postError("connectionFailed");
+				postError("connectionFailed", ["server" => uri, "stage" => "Creating the connection"]);
 				return;
 			}
 			var previousAutoPause = FlxG.autoPause;
@@ -173,7 +173,9 @@ class APEntryState extends FlxState
 					case "Disconnected":
 						postError("connectionReset");
 					case "SocketError" | "Timeout":
-						postError("connectionFailed");
+						postError(connectSubState.result == "Timeout" ? "connectionTimeout" : "connectionFailed", ["server" => uri, "stage" => connectSubState.phase]);
+					case "ClientError":
+						postError("clientError", ["stage" => connectSubState.phase]);
 					case "Cancel":
 					case x = "InvalidSlot" | "InvalidGame":
 						postError(x, ["name" => _slotInput.text]);

@@ -41,7 +41,9 @@
         "InvalidPassword": "The password supplied is incorrect.",
         "InvalidItemsHandling": "Please report a bug stating that an \"InvalidItemsHandling\" error was received.",
         "connectionReset": "The server closed the connection.",
-        "connectionFailed": "Could not connect. Check the room host and port, and try again. This HTTPS web client requires a secure WebSocket (WSS) server. A desktop AP server needs a WSS proxy to work here.",
+        "connectionFailed": "Socket failed: :server\nStep: :stage\nThis error does not mean a proxy is required. Check the address and try the connection-check.html page on this device.",
+        "connectionTimeout": "Timed out: :server\nStep: :stage\nThe server did not finish connecting within 15 seconds. Try the connection-check.html page on this device.",
+        "clientError": "Client error while processing the server response.\nStep: :stage\nPlease report this message; changing the socket address may not fix it.",
         "default": "An unknown error occurred: :error"
       }
     }
