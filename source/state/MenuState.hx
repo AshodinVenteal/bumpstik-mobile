@@ -25,12 +25,14 @@ class MenuState extends FlxState
 		add(titleText);
 
 		playButton = new FlxButton(0, 0, t("menu/main/classic"), clickPlay);
+		TouchButtons.resize(playButton, TouchButtons.pairWidth());
 		// playButton.onUp.sound = FlxG.sound.load(AssetPaths.select__wav);
 		playButton.x = (FlxG.width / 2) - 10 - playButton.width;
 		playButton.y = FlxG.height - playButton.height - 10;
 		add(playButton);
 
 		apButton = new FlxButton(0, 0, t("menu/main/ap"), clickAP);
+		TouchButtons.resize(apButton, TouchButtons.pairWidth());
 		apButton.x = (FlxG.width / 2) + 10;
 		apButton.y = FlxG.height - apButton.height - 10;
 		add(apButton);

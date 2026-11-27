@@ -60,36 +60,41 @@ class APEntryState extends FlxState
 		add(titleText);
 
 		var playButton = new FlxButton(0, 0, _t("base/play"), onPlay);
+		TouchButtons.resize(playButton, TouchButtons.pairWidth());
 		// playButton.onUp.sound = FlxG.sound.load(AssetPaths.select__wav);
 		playButton.x = (FlxG.width / 2) - 10 - playButton.width;
 		playButton.y = FlxG.height - playButton.height - 10;
 		add(playButton);
 
 		var backButton = new FlxButton(0, 0, _t("base/back"), onBack);
+		TouchButtons.resize(backButton, TouchButtons.pairWidth());
 		backButton.onUp.sound = FlxG.sound.load(AssetPaths.mback__wav);
 		backButton.x = (FlxG.width / 2) + 10;
 		backButton.y = FlxG.height - backButton.height - 10;
 		add(backButton);
 
-		var hostLabel = new FlxText(FlxG.width / 2 - 100, 80, 0, _t("menu/ap/host"), 12);
-		_hostInput = new FlxInputText(FlxG.width / 2, 80, 150, lastGame["server"], 12, FlxColor.WHITE, FlxColor.GRAY);
+		var fieldX = Math.max(120, FlxG.width / 2 - 10);
+		var fieldWidth = Math.min(250, FlxG.width - fieldX - 16);
+		var labelX = Math.max(16, fieldX - 110);
+		var hostLabel = new FlxText(labelX, 80, 0, _t("menu/ap/host"), 16);
+		_hostInput = new FlxInputText(fieldX, 80, fieldWidth, lastGame["server"], 18, FlxColor.WHITE, FlxColor.GRAY);
 		add(hostLabel);
 		add(_hostInput);
 
-		var portLabel = new FlxText(FlxG.width / 2 - 100, 100, 0, _t("menu/ap/port"), 12);
-		_portInput = new FlxInputText(FlxG.width / 2, 100, 150, lastGame["port"], 12, FlxColor.WHITE, FlxColor.GRAY);
+		var portLabel = new FlxText(labelX, 140, 0, _t("menu/ap/port"), 16);
+		_portInput = new FlxInputText(fieldX, 140, fieldWidth, lastGame["port"], 18, FlxColor.WHITE, FlxColor.GRAY);
 		_portInput.filterMode = FlxInputText.ONLY_NUMERIC;
 		_portInput.maxLength = 6;
 		add(portLabel);
 		add(_portInput);
 
-		var slotLabel = new FlxText(FlxG.width / 2 - 100, 120, 0, _t("menu/ap/slot"), 12);
-		_slotInput = new FlxInputText(FlxG.width / 2, 120, 150, lastGame["slot"], 12, FlxColor.WHITE, FlxColor.GRAY);
+		var slotLabel = new FlxText(labelX, 200, 0, _t("menu/ap/slot"), 16);
+		_slotInput = new FlxInputText(fieldX, 200, fieldWidth, lastGame["slot"], 18, FlxColor.WHITE, FlxColor.GRAY);
 		add(slotLabel);
 		add(_slotInput);
 
-		var pwLabel = new FlxText(FlxG.width / 2 - 100, 140, 0, _t("menu/ap/pw"), 12);
-		_pwInput = new FlxInputText(FlxG.width / 2, 140, 150, "", 12, FlxColor.WHITE, FlxColor.GRAY);
+		var pwLabel = new FlxText(labelX, 260, 0, _t("menu/ap/pw"), 16);
+		_pwInput = new FlxInputText(fieldX, 260, fieldWidth, "", 18, FlxColor.WHITE, FlxColor.GRAY);
 		_pwInput.passwordMode = true;
 		add(pwLabel);
 		add(_pwInput);

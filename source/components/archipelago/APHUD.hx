@@ -46,7 +46,6 @@ class APHUD extends ClassicHUD
 		{
 			var more = "+<X>";
 			var listy = _blockCounter.y + _blockCounter.height;
-			_taskListbox = new FlxUIList(10, listy, [], width - 20, height - listy - 69, more);
 
 			_turnerButton = new FlxButton(5, 5, _t("game/ap/turner/count", ["_" => 0]), () ->
 			{
@@ -54,7 +53,8 @@ class APHUD extends ClassicHUD
 					onTurnerClick.dispatch();
 			});
 			_turnerButton.allowSwiping = false;
-			_turnerButton.y = _pcButton.y - _turnerButton.height;
+			TouchButtons.resize(_turnerButton, Math.floor(_pcButton.width), 48);
+			_turnerButton.y = _pcButton.y - _turnerButton.height - 8;
 
 			_skipButton = new FlxButton(5, 5, _t("game/ap/skip/count", ["_" => 0]), () ->
 			{
@@ -62,7 +62,9 @@ class APHUD extends ClassicHUD
 					onTaskSkipClick.dispatch();
 			});
 			_skipButton.allowSwiping = false;
-			_skipButton.y = _turnerButton.y - _skipButton.height;
+			TouchButtons.resize(_skipButton, Math.floor(_pcButton.width), 48);
+			_skipButton.y = _turnerButton.y - _skipButton.height - 8;
+			_taskListbox = new FlxUIList(10, listy, [], width - 20, Math.max(20, _skipButton.y - listy - 8), more);
 
 			for (i in [_taskListbox, _turnerButton, _skipButton])
 				add(i);

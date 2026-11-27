@@ -40,6 +40,7 @@ class APConnectingSubState extends FlxSubState
 			result = "Cancel";
 			close();
 		});
+		TouchButtons.resize(cancelButton);
 
 		var backdrop = new FlxSprite(-11, -11);
 		backdrop.makeGraphic(Math.round(connectingText.width + 22), Math.round(connectingText.height + cancelButton.height + 27), FlxColor.TRANSPARENT);

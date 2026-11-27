@@ -25,6 +25,7 @@ class ClassicHUD extends CommonHUD
 		// Both portrait and landscape need their utility controls.
 		{
 			_pcButton = new FlxButton(5, 5, _t("game/classic/paint/count", ["_" => 0]), onPaintCanClick.dispatch);
+			TouchButtons.resize(_pcButton, Math.floor(Math.min(180, width - 90)), 48);
 			_pcButton.allowSwiping = false;
 			_pcButton.y = height - _pcButton.height - 5;
 			add(_pcButton);

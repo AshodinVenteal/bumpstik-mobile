@@ -104,6 +104,9 @@ class DialogBox extends FlxSubState
 			buttons.push({text: _t("base/dlg/close"), result: Close});
 
 		var buttonCtls = buttons.map(i -> new FlxButton(0, 0, i.text, () -> resolve(i.result)));
+		var buttonWidth = Math.floor(Math.min(160, (FlxG.width - 42) / buttonCtls.length - 10));
+		for (button in buttonCtls)
+			TouchButtons.resize(button, buttonWidth);
 
 		var backdrop = new FlxSprite(-11, -11);
 		backdrop.makeGraphic(Math.round(Math.max(Math.max(title.width, body.width), (buttonCtls[0].width + 10) * buttonCtls.length) + 22),
