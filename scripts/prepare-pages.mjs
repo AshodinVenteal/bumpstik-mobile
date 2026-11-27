@@ -20,7 +20,9 @@ const styles = `<style id="bumpstik-mobile-shell">
   }
 </style>`;
 
-if (!html.includes('name="viewport"'))
+if (/<meta\b[^>]*\bname=["']viewport["'][^>]*>/i.test(html))
+  html = html.replace(/<meta\b[^>]*\bname=["']viewport["'][^>]*>/i, viewport);
+else
   html = html.replace(/<head([^>]*)>/i, `<head$1>\n  ${viewport}`);
 if (!html.includes('id="bumpstik-mobile-shell"'))
   html = html.replace(/<\/head>/i, `  ${styles}\n</head>`);
