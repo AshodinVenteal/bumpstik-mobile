@@ -9,14 +9,20 @@ class APActivity
 	private var client:Client;
 	private var entries:Map<String, Dynamic> = [];
 	private var visible = false;
+	private var requested:Map<Int, Bool> = [];
 
 	public function new(client:Client)
 	{
 		this.client = client;
 		client.onItemsReceived.add(received);
 		client.onLocationChecked.add(checked);
+		client.onLocationInfo.add(scouted);
 		client.onDataPackageChanged.add(_ -> publish());
-		client.onSlotConnected.add(_ -> publish());
+		client.onSlotConnected.add(_ -> {
+			requested = [];
+			scoutChecked(client.checkedLocations);
+			publish();
+		});
 	}
 
 	public function show(value:Bool)
@@ -64,7 +70,31 @@ class APActivity
 			if (entries.exists(key))
 				entries[key].status = "Confirmed by AP";
 		}
+		scoutChecked(locations);
 		publish();
+	}
+
+	/** Scout only completed checks, without creating hints or spending points. */
+	function scoutChecked(locations:Array<Int>)
+	{
+		var fresh = locations.filter(location -> !requested.exists(location));
+		if (fresh.length == 0)
+			return;
+		for (location in fresh)
+			requested[location] = true;
+		client.LocationScouts(fresh, 0);
+	}
+
+	function scouted(items:Array<NetworkItem>)
+	{
+		var completed = client.checkedLocations;
+		for (item in items)
+			if (completed.contains(item.location))
+			{
+				// LocationInfo.player is the recipient; ReceivedItems.player is the sender.
+				var source:NetworkItem = {item: item.item, location: item.location, player: client.slotnr, flags: item.flags};
+				sent(source, item.player);
+			}
 	}
 
 	function itemName(id:Int, game:String):String

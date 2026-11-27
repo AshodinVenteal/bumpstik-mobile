@@ -33,7 +33,7 @@
     <p id="ap-activity-summary" role="status" aria-live="polite"></p>
     <ol id="ap-activity-list"></ol>
     <p id="ap-activity-empty">No activity yet.</p>
-    <p><small>Saved in this browser for this room and slot (up to 1,000 entries). Times show when this browser first observed each entry. Received history can be replayed by AP; earlier sent items appear only if AP reports them again. Submitted checks are listed separately from confirmed item sends.</small></p></section>`;
+    <p><small>Saved in this browser for this room and slot (up to 1,000 entries). Times show when this browser first observed each entry. Sent history is restored from AP’s completed checks; received history is replayed by AP. Submitted checks are listed separately from confirmed item sends.</small></p></section>`;
   document.body.append(launch, panel);
   // Prevent touches in the log from reaching OpenFL's window input handlers.
   for (const type of ['mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'touchmove', 'pointerdown', 'pointerup'])
