@@ -231,8 +231,9 @@ abstract class CommonGameState extends FlxState
 			}
 			else
 			{
-				camMain.zoom = Math.min(FlxG.width / _p.board.tWidth, (FlxG.height - camHUD.height) / _p.board.tHeight) * (14 / 15);
-				camMain.focusOn(_p.board.center.add(0, camHUD.height / 2 / camMain.zoom));
+				var topInset = gameType == "archipelago" ? 60 : 0;
+				camMain.zoom = Math.min(FlxG.width / _p.board.tWidth, (FlxG.height - camHUD.height - topInset) / _p.board.tHeight) * (14 / 15);
+				camMain.focusOn(_p.board.center.add(0, (camHUD.height - topInset) / 2 / camMain.zoom));
 			}
 		}
 	}
