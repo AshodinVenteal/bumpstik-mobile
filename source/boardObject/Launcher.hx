@@ -174,6 +174,7 @@ class Launcher extends BoardObject
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
+		handleTouchTap();
 
 		if (state == SelectedNotHovering)
 		{
@@ -182,6 +183,31 @@ class Launcher extends BoardObject
 				state = Open;
 			}
 		}
+	}
+
+	/**
+		Handles a launcher tap directly. This is intentionally independent of the
+		mouse compatibility events some mobile browsers synthesize, so a touch-only
+		browser can always launch a Bumper.
+	**/
+	function handleTouchTap():Void
+	{
+		#if !FLX_NO_TOUCH
+		var touch = FlxG.touches.getFirst();
+		if (touch == null)
+			return;
+
+		var isOver = overlapsPoint(touch.getWorldPosition());
+		if (touch.justPressed && isOver)
+			onBaseDown();
+		else if (touch.justReleased)
+		{
+			if (state == Selected && isOver)
+				onBaseUp();
+			else if (state == Selected || state == SelectedNotHovering)
+				state = Open;
+		}
+		#end
 	}
 
 	/** Returns whether an active mouse or touch pointer is over this launcher. **/

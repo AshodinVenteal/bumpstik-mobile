@@ -7,18 +7,16 @@ let html = await readFile(indexPath, "utf8");
 
 const viewport = '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">';
 const styles = `<style id="bumpstik-mobile-shell">
-  html, body { background: #000; height: 100%; margin: 0; overflow: hidden; }
-  body { align-items: center; display: flex; justify-content: center; }
+  html, body { background: #000; height: 100%; margin: 0; overflow: hidden; width: 100%; }
+  body { height: 100svh; width: 100vw; }
   canvas {
     display: block;
-    height: min(100vh, calc(100vw / 1.5));
-    max-height: 100%;
-    max-width: 100%;
+    height: 100svh !important;
     touch-action: none;
     user-select: none;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
-    width: min(100vw, calc(100vh * 1.5));
+    width: 100vw !important;
   }
 </style>`;
 
