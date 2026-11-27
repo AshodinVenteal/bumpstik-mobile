@@ -74,7 +74,7 @@ class APEntryState extends FlxState
 		add(backButton);
 
 		var fieldX = Math.max(120, FlxG.width / 2 - 10);
-		var fieldWidth = Math.min(250, FlxG.width - fieldX - 16);
+		var fieldWidth = Math.floor(Math.min(250, FlxG.width - fieldX - 16));
 		var labelX = Math.max(16, fieldX - 110);
 		var hostLabel = new FlxText(labelX, 80, 0, _t("menu/ap/host"), 16);
 		_hostInput = new FlxInputText(fieldX, 80, fieldWidth, lastGame["server"], 18, FlxColor.WHITE, FlxColor.GRAY);
